@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="en">
 <head>
@@ -12,9 +11,10 @@
   <style>
     /* ---------- Theme ---------- */
     :root {
-      --bg: #0b1120;
-      --bg-2: #0f172a;
-      --card: rgba(255, 255, 255, 0.04);
+      --bg: #070b18;
+      --bg-2: #0d1426;
+      --bg-deep: #04060f;
+      --card: rgba(15, 23, 42, 0.55);
       --card-border: rgba(255, 255, 255, 0.09);
       --text: #e2e8f0;
       --text-strong: #f8fafc;
@@ -22,6 +22,9 @@
       --accent: #5eead4;          /* teal */
       --accent-2: #818cf8;        /* indigo */
       --accent-ink: #042f2e;
+      --star: rgba(226, 232, 240, 0.55);
+      --star-near: rgba(94, 234, 212, 0.55);
+      --wave-opacity: .22;
       --radius: 16px;
       --max: 1080px;
       --font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -29,9 +32,10 @@
     }
     @media (prefers-color-scheme: light) {
       :root {
-        --bg: #f8fafc;
+        --bg: #f1f5f9;
         --bg-2: #ffffff;
-        --card: #ffffff;
+        --bg-deep: #e2e8f0;
+        --card: rgba(255, 255, 255, 0.82);
         --card-border: #e2e8f0;
         --text: #334155;
         --text-strong: #0f172a;
@@ -39,6 +43,9 @@
         --accent: #0f766e;
         --accent-2: #4f46e5;
         --accent-ink: #ffffff;
+        --star: rgba(15, 23, 42, 0.18);
+        --star-near: rgba(15, 118, 110, 0.28);
+        --wave-opacity: .16;
       }
     }
 
@@ -50,7 +57,7 @@
       font-size: 17px;
       line-height: 1.65;
       color: var(--text);
-      background: var(--bg);
+      background: var(--bg-deep);
       -webkit-font-smoothing: antialiased;
     }
     a { color: var(--accent); text-decoration: none; }
@@ -58,11 +65,52 @@
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
     .wrap { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
 
+    /* ---------- Parallax background ---------- */
+    .bg {
+      position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+      background:
+        radial-gradient(ellipse 80% 60% at 15% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%),
+        radial-gradient(ellipse 70% 60% at 90% 30%, color-mix(in srgb, var(--accent-2) 16%, transparent), transparent 65%),
+        radial-gradient(ellipse 90% 70% at 50% 110%, color-mix(in srgb, var(--accent-2) 12%, transparent), transparent 70%),
+        linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 100%);
+    }
+    .bg-layer {
+      position: absolute; left: 0; right: 0; top: 0; height: 300vh;
+      will-change: transform;
+    }
+    /* far stars: tiny, dense, slow */
+    .stars-far {
+      background-image:
+        radial-gradient(1px 1px at 20px 30px, var(--star), transparent 60%),
+        radial-gradient(1px 1px at 90px 120px, var(--star), transparent 60%),
+        radial-gradient(1px 1px at 160px 60px, var(--star), transparent 60%),
+        radial-gradient(1px 1px at 50px 170px, var(--star), transparent 60%),
+        radial-gradient(1px 1px at 130px 190px, var(--star), transparent 60%);
+      background-size: 200px 200px;
+      opacity: .8;
+    }
+    /* near stars: bigger, sparser, faster */
+    .stars-near {
+      background-image:
+        radial-gradient(1.6px 1.6px at 40px 80px, var(--star-near), transparent 60%),
+        radial-gradient(2px 2px at 260px 210px, var(--star), transparent 60%),
+        radial-gradient(1.4px 1.4px at 180px 330px, var(--star-near), transparent 60%),
+        radial-gradient(1.8px 1.8px at 340px 40px, var(--star), transparent 60%);
+      background-size: 380px 380px;
+    }
+    /* interference waves: a nod to the physics */
+    .waves { height: 160vh; opacity: var(--wave-opacity); }
+    .waves svg { width: 100%; height: 100%; display: block; }
+    .waves path { fill: none; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+    .waves .w1 { stroke: var(--accent); }
+    .waves .w2 { stroke: var(--accent-2); }
+
     /* ---------- Nav ---------- */
     .nav {
       position: sticky; top: 0; z-index: 10;
       backdrop-filter: blur(12px);
-      background: color-mix(in srgb, var(--bg) 78%, transparent);
+      -webkit-backdrop-filter: blur(12px);
+      background: color-mix(in srgb, var(--bg) 72%, transparent);
       border-bottom: 1px solid var(--card-border);
     }
     .nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
@@ -86,7 +134,7 @@
     .nav .btn { padding: 8px 16px; font-size: 14px; }
 
     /* ---------- Hero ---------- */
-    .hero { position: relative; overflow: hidden; padding: 120px 0 104px; }
+    .hero { position: relative; overflow: hidden; padding: 120px 0 104px; min-height: 88vh; display: flex; align-items: center; }
     .hero::before {   /* faint lab-notebook grid */
       content: ""; position: absolute; inset: 0;
       background-image:
@@ -97,6 +145,7 @@
       -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 75%);
       opacity: .7;
     }
+    .glows { position: absolute; inset: 0; pointer-events: none; will-change: transform; }
     .glow {
       position: absolute; width: 520px; height: 520px; border-radius: 50%;
       filter: blur(90px); opacity: .28; pointer-events: none;
@@ -105,7 +154,7 @@
     .glow.a { background: var(--accent); top: -160px; left: -120px; }
     .glow.b { background: var(--accent-2); top: 40px; right: -160px; animation-delay: -9s; }
     @keyframes drift { to { transform: translate(60px, 40px) scale(1.1); } }
-    .hero .wrap { position: relative; }
+    .hero .wrap { position: relative; width: 100%; will-change: transform, opacity; }
     .eyebrow {
       display: inline-flex; align-items: center; gap: 10px;
       font-family: var(--mono); font-size: 13px; letter-spacing: .04em;
@@ -130,7 +179,7 @@
     .socials a:hover { color: var(--accent); }
 
     /* ---------- Sections ---------- */
-    section { padding: 88px 0; }
+    section { padding: 88px 0; position: relative; }
     section + section { border-top: 1px solid var(--card-border); }
     .kicker { font-family: var(--mono); font-size: 13px; color: var(--accent); letter-spacing: .06em; text-transform: uppercase; margin: 0 0 8px; }
     h2 { margin: 0 0 40px; color: var(--text-strong); font-size: clamp(28px, 3.5vw, 38px); letter-spacing: -0.02em; line-height: 1.15; }
@@ -138,15 +187,21 @@
     .card {
       background: var(--card); border: 1px solid var(--card-border); border-radius: var(--radius);
       padding: 32px; transition: border-color .2s ease, transform .2s ease;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
     }
     .card:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--card-border)); }
+
+    /* scroll reveal (only active when JS adds .js to <html>) */
+    .js .reveal { opacity: 0; transform: translateY(28px); transition: opacity .7s ease, transform .7s ease; }
+    .js .reveal.in { opacity: 1; transform: none; }
 
     /* ---------- Featured project ---------- */
     .project { display: grid; gap: 28px; }
     .project-body { max-width: 760px; }
     .project p { margin: 0 0 16px; }
     .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-    .stat { padding: 22px 22px; border-radius: 12px; border: 1px solid var(--card-border); background: var(--bg-2); }
+    .stat { padding: 22px 22px; border-radius: 12px; border: 1px solid var(--card-border); background: color-mix(in srgb, var(--bg-2) 80%, transparent); }
     .stat .num { display: block; font-size: 40px; font-weight: 800; letter-spacing: -0.03em; color: var(--text-strong); line-height: 1.1; font-variant-numeric: tabular-nums; }
     .stat .lbl { display: block; font-size: 14px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
     .finding {
@@ -159,7 +214,7 @@
     .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 24px; padding: 0; list-style: none; }
     .tags li {
       font-family: var(--mono); font-size: 12.5px; color: var(--text);
-      padding: 4px 10px; border-radius: 6px; border: 1px solid var(--card-border); background: var(--bg-2);
+      padding: 4px 10px; border-radius: 6px; border: 1px solid var(--card-border); background: color-mix(in srgb, var(--bg-2) 80%, transparent);
     }
     .links { display: flex; flex-wrap: wrap; gap: 20px; font-weight: 600; font-size: 15px; }
 
@@ -194,7 +249,7 @@
     @media (max-width: 860px) {
       .skills { grid-template-columns: 1fr; }
       .nav ul li.hide-sm { display: none; }
-      .hero { padding: 88px 0 72px; }
+      .hero { padding: 88px 0 72px; min-height: 0; }
     }
     @media (max-width: 480px) {
       .stats { grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
@@ -205,10 +260,29 @@
     }
     @media (prefers-reduced-motion: reduce) {
       * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+      .js .reveal { opacity: 1; transform: none; }
     }
   </style>
+  <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
+
+  <!-- Fixed parallax backdrop: each layer scrolls at its own speed (data-speed) -->
+  <div class="bg" aria-hidden="true">
+    <div class="bg-layer stars-far" data-speed="0.05"></div>
+    <div class="bg-layer waves" data-speed="0.18">
+      <svg viewBox="0 0 1200 1200" preserveAspectRatio="none">
+        <path class="w1" d="M0 260 C 150 200, 300 320, 450 260 S 750 200, 900 260 S 1150 320, 1200 290"/>
+        <path class="w1" d="M0 300 C 150 230, 300 370, 450 300 S 750 230, 900 300 S 1150 370, 1200 330"/>
+        <path class="w2" d="M0 340 C 200 400, 400 260, 600 340 S 1000 420, 1200 340"/>
+        <path class="w2" d="M0 380 C 200 450, 400 300, 600 380 S 1000 460, 1200 380"/>
+        <path class="w1" d="M0 760 C 200 700, 400 820, 600 760 S 1000 700, 1200 760"/>
+        <path class="w2" d="M0 800 C 150 860, 300 740, 450 800 S 750 860, 900 800 S 1150 740, 1200 780"/>
+        <path class="w1" d="M0 840 C 200 780, 400 900, 600 840 S 1000 780, 1200 840"/>
+      </svg>
+    </div>
+    <div class="bg-layer stars-near" data-speed="0.12"></div>
+  </div>
 
   <nav class="nav" aria-label="Main">
     <div class="wrap">
@@ -225,9 +299,11 @@
   <main id="top">
     <!-- ================= HERO ================= -->
     <header class="hero">
-      <div class="glow a" aria-hidden="true"></div>
-      <div class="glow b" aria-hidden="true"></div>
-      <div class="wrap">
+      <div class="glows" data-speed="-0.35" aria-hidden="true">
+        <div class="glow a"></div>
+        <div class="glow b"></div>
+      </div>
+      <div class="wrap hero-content">
         <span class="eyebrow"><span class="dot" aria-hidden="true"></span>Open to data &amp; research roles</span>
         <h1>Cameron Eggleston<br><span class="grad">Physics × Data × ML</span></h1>
         <p class="lede">Physics graduate with research experience in experimental materials characterization, data analysis, and machine learning. I turn messy measurements into clear, defensible answers.</p>
@@ -249,7 +325,7 @@
       <div class="wrap">
         <p class="kicker">Featured project</p>
         <h2>Predicting who quits: player churn in League of Legends</h2>
-        <div class="card project">
+        <div class="card project reveal">
           <div class="stats" role="list" aria-label="Project results">
             <div class="stat" role="listitem"><span class="num">75k</span><span class="lbl">players tracked across 15 servers</span></div>
             <div class="stat" role="listitem"><span class="num">0.81</span><span class="lbl">ROC AUC, gradient boosting</span></div>
@@ -278,7 +354,7 @@
         <h2>From the lab bench to the dataset</h2>
         <div class="timeline">
           <!-- EDIT: fill in your real research. Copy this <article> block for each position. -->
-          <article class="card entry">
+          <article class="card entry reveal">
             <div class="meta">[Start] – [End] · [University / Lab name]</div>
             <h3>[Research Assistant], Experimental Materials Characterization</h3>
             <ul>
@@ -297,7 +373,7 @@
         <p class="kicker">Toolkit</p>
         <h2>What I bring</h2>
         <div class="skills">
-          <div class="card">
+          <div class="card reveal">
             <div class="icon" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19V5M4 19h16M8 15l4-5 3 3 5-6"/></svg>
             </div>
@@ -305,7 +381,7 @@
             <p>Cleaning, exploring and testing data so conclusions hold up.</p>
             <ul class="tags"><li>Python</li><li>pandas</li><li>NumPy</li><li>SQL</li><li>statistics</li><li>matplotlib</li></ul>
           </div>
-          <div class="card">
+          <div class="card reveal">
             <div class="icon" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8 7.5l3 8M16 7.5l-3 8M8.5 6h7"/></svg>
             </div>
@@ -313,7 +389,7 @@
             <p>Building models and evaluating them honestly, with no leakage and calibrated scores.</p>
             <ul class="tags"><li>scikit-learn</li><li>gradient boosting</li><li>cross-validation</li><li>model evaluation</li></ul>
           </div>
-          <div class="card">
+          <div class="card reveal">
             <div class="icon" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 3h6M10 3v6L4.5 18.5A1.6 1.6 0 0 0 5.9 21h12.2a1.6 1.6 0 0 0 1.4-2.5L14 9V3"/><path d="M7 15h10"/></svg>
             </div>
@@ -334,7 +410,7 @@
         <p>I'm looking for roles in data analysis, data science and research. If you have a problem worth measuring, I'd love to hear about it.</p>
         <div class="cta">
           <a class="btn btn-primary" href="mailto:Camerondeggleston@gmail.com">Email me</a>
-          <a class="btn btn-ghost" href="www.linkedin.com/in/cameron-eggleston-a14136322">Connect on LinkedIn</a>
+          <a class="btn btn-ghost" href="https://www.linkedin.com/in/cameron-eggleston-a14136322/">Connect on LinkedIn</a>
         </div>
       </div>
     </section>
@@ -343,5 +419,52 @@
   <footer>
     <div class="wrap">© {{ site.time | date: "%Y" }} Cameron Eggleston · Built with GitHub Pages</div>
   </footer>
+
+  <script>
+    (function () {
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // Scroll-reveal for cards
+      var reveals = document.querySelectorAll('.reveal');
+      if (reduce || !('IntersectionObserver' in window)) {
+        reveals.forEach(function (el) { el.classList.add('in'); });
+      } else {
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (e) {
+            if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+          });
+        }, { threshold: 0.15 });
+        reveals.forEach(function (el) { io.observe(el); });
+      }
+
+      if (reduce) return; // no parallax for people who prefer reduced motion
+
+      // Parallax: layers move at scrollY * speed (positive = moves up slower than content)
+      var layers = document.querySelectorAll('[data-speed]');
+      var heroContent = document.querySelector('.hero-content');
+      var hero = document.querySelector('.hero');
+      var ticking = false;
+
+      function update() {
+        var y = window.scrollY;
+        layers.forEach(function (el) {
+          var s = parseFloat(el.dataset.speed);
+          el.style.transform = 'translate3d(0,' + (-y * s).toFixed(1) + 'px,0)';
+        });
+        // Hero text drifts down and fades as you scroll past it
+        var h = hero.offsetHeight;
+        if (y < h) {
+          heroContent.style.transform = 'translate3d(0,' + (y * 0.3).toFixed(1) + 'px,0)';
+          heroContent.style.opacity = Math.max(0, 1 - y / (h * 0.85)).toFixed(3);
+        }
+        ticking = false;
+      }
+
+      window.addEventListener('scroll', function () {
+        if (!ticking) { requestAnimationFrame(update); ticking = true; }
+      }, { passive: true });
+      update();
+    })();
+  </script>
 </body>
 </html>
