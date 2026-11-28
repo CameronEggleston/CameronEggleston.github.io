@@ -274,11 +274,11 @@
     html.intro:not(.intro-drawn) .trace-line { opacity: 1; transition: none; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--accent) 60%, transparent)); }
     html.intro:not(.intro-drawn) .trace-dot { opacity: 1; }
     /* data points around the trace; during the draw each stays hidden until the dot passes it */
-    .trace-data circle { opacity: var(--data-opacity); transition: opacity 400ms ease; }
+    .trace-data circle { opacity: var(--data-opacity); transition: opacity 1000ms ease; }
     .trace-data .p1 { fill: var(--accent); }
     .trace-data .p2 { fill: var(--accent-2); }
     html.intro:not(.intro-drawn) .trace-data circle:not(.on) { opacity: 0; }
-    html.intro-done .hero-content > * { opacity: 1; transform: none; transition: opacity 800ms ease, transform 800ms ease; }
+    html.intro-done .hero-content > * { opacity: 1; transform: none; transition: opacity 600ms ease, transform 600ms ease; }
 
     /* ---------- Responsive & motion ---------- */
     @media (max-width: 860px) {
@@ -309,7 +309,7 @@
       try {
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
           root.classList.add('intro');
-          // Failsafe so the text can never stay hidden (the intro normally finishes ~4.4 s in);
+          // Failsafe so the text can never stay hidden (the intro normally finishes ~4.4 s in, text from ~3.8 s);
           // it only counts down while the tab is visible, since rAF is paused in hidden tabs
           var arm = function () { setTimeout(function () { root.classList.add('intro-drawn', 'intro-done'); }, 7000); };
           if (!document.hidden) arm();
@@ -405,7 +405,7 @@
         <h2>Modeling Permittivity Measurements of Thin Film Materials Versus Film Thickness</h2>
         <div class="card project reveal">
           <div class="project-body">
-            <p>Measured permittivity values of thin film polymeric samples were substantially less for thin samples, but asymptotically approached bulk values above ∼500μm. For ∼25μm samples the observed permittivity values were as much as 50% less than for bulk measurements. This behavior has been studied for four common homogeneous polymeric materials for sample thickness in the range of ∼10μm to >3000μm. To quantify these observations, an empirical single-parameter model was developed to correct measured permittivity of thin samples based on an effective stray capacitance in series with the samples to compensate for effects attributed to instrumentation.</p>
+            <p>We found that permittivity measurements of four common polymer films read up to 50% low for the thinnest (∼25 µm) samples, approaching bulk values above ∼500 µm, and developed a single-parameter model that corrects for this by treating instrumentation effects as a stray capacitance in series with the sample.</p>
             <ul class="tags" aria-label="Tools used">
               <li>Python</li><li>pandas</li><li>LabView&trade;</li><li>Labaratory Procedures</li><li>Research Writing</li><li>Data Analysis</li>
             </ul>
@@ -582,9 +582,9 @@ experimental techniques</li>
   </script>
   <script id="hero-intro">
     (function () {
-      var DATA_SPREAD = 400;   // ms over which the data points start fading in, each at its own moment
-      var DATA_LEAD = 800;     // ms from the data appearing to the line starting (spread + the 400 ms fade)
-      var TEXT_DELAY = 2000;   // ms between the line finishing and the hero text fading in
+      var DATA_SPREAD = 600;   // ms over which the data points start fading in, each at its own moment (each fade takes 1 s)
+      var DATA_LEAD = 1300;    // ms from the data starting to appear to the line starting
+      var TEXT_DELAY = 1000;   // ms between the line finishing and the hero text fading in
       var root = document.documentElement;
       var hero = document.querySelector('.hero');
       var svg = hero.querySelector('.trace');
