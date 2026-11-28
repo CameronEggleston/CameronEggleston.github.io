@@ -245,6 +245,20 @@
     .contact .cta { justify-content: center; }
     footer { padding: 32px 0 48px; text-align: center; color: var(--muted); font-size: 14px; }
 
+    /* ---------- Hero intro ---------- */
+    html.intro:not(.intro-done) .hero::before,
+    html.intro:not(.intro-done) .glows { animation: intro-fade 600ms ease-out both; }
+    @keyframes intro-fade { from { opacity: 0; } }
+    html.intro:not(.intro-done) .hero-content {   /* revealed left-to-right behind the dot; --reveal is driven by the intro script */
+      -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--reveal, -60px) - 60px), transparent var(--reveal, -60px));
+      mask-image: linear-gradient(90deg, #000 calc(var(--reveal, -60px) - 60px), transparent var(--reveal, -60px));
+    }
+    html.intro:not(.intro-done) .hero .cta,
+    html.intro:not(.intro-done) .hero .socials { opacity: 0; transform: translateY(10px); }
+    html.intro-done .hero-content { -webkit-mask-image: none; mask-image: none; }
+    html.intro-done .hero .cta,
+    html.intro-done .hero .socials { opacity: 1; transform: none; transition: opacity 400ms ease, transform 400ms ease; }
+
     /* ---------- Responsive & motion ---------- */
     @media (max-width: 860px) {
       .skills { grid-template-columns: 1fr; }
@@ -263,7 +277,21 @@
       .js .reveal { opacity: 1; transform: none; }
     }
   </style>
-  <script>document.documentElement.classList.add('js');</script>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      root.classList.add('js');
+      // Hero intro: play once per visitor (?intro forces it); never with reduced motion or blocked storage.
+      try {
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches &&
+            (/[?&]intro\b/.test(location.search) || localStorage.getItem('ce-intro-seen') !== '1')) {
+          localStorage.setItem('ce-intro-seen', '1');
+          root.classList.add('intro');
+          setTimeout(function () { root.classList.add('intro-done'); }, 4000);   // failsafe
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
 
