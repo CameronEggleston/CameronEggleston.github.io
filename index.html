@@ -232,7 +232,7 @@
     .pub-plot .pub-bulk { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 5 5; }
     .pub-plot text { font-family: var(--font); font-size: 10.5px; fill: var(--muted); }
     .pub-plot .pub-title { fill: var(--text); font-size: 11px; }
-    .pub-plot .pt { stroke-width: 1.6; transition: r .12s ease; }
+    .pub-plot .pt { stroke-width: 1.6; transition: r .12s ease; touch-action: pan-y; }
     .pub-plot .pt-measured { fill: var(--chart-1); stroke: var(--card-solid); }   /* solid, with a ring so overlaps stay readable */
     .pub-plot .pt-corrected { fill: var(--card-solid); stroke: var(--chart-2); }  /* hollow */
     .pub-plot .pt.hot { r: 5.5; }
@@ -249,6 +249,18 @@
       box-shadow: 0 8px 24px -12px rgba(0, 0, 0, .5);
     }
     .pub-tip strong { color: var(--text-strong); }
+    .pub-switch { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0 0 6px; padding-left: 44px; }
+    .pub-heading { margin: 0; min-width: 9.5em; text-align: center; font-weight: 600; color: var(--text-strong); }
+    .pub-count { margin-left: 6px; font-family: var(--mono); font-size: 12px; font-weight: 400; color: var(--muted); }
+    .pub-nav {
+      display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; cursor: pointer;
+      color: var(--text); background: var(--card); border: 1px solid var(--card-border);
+      transition: color .15s ease, border-color .15s ease, transform .15s ease;
+    }
+    .pub-nav:hover { color: var(--accent); border-color: var(--accent); }
+    .pub-nav:active { transform: scale(.94); }
+    .pub-plot .pub-bulk { transition: opacity .4s ease; }
+    .pub-plot .pub-bulk.off { opacity: 0; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
     /* ---------- Research timeline ---------- */
@@ -437,137 +449,191 @@
             </div>
           </div>
           <figure class="pub-chart">
-            <svg class="pub-plot" viewBox="0 0 340 250" aria-hidden="true" focusable="false">
-              <line class="pub-grid" x1="44" x2="330" y1="206.0" y2="206.0"/>
-              <text class="pub-tick" x="36" y="209.5" text-anchor="end">1.6</text>
-              <line class="pub-grid" x1="44" x2="330" y1="157.0" y2="157.0"/>
-              <text class="pub-tick" x="36" y="160.5" text-anchor="end">1.8</text>
-              <line class="pub-grid" x1="44" x2="330" y1="108.0" y2="108.0"/>
-              <text class="pub-tick" x="36" y="111.5" text-anchor="end">2.0</text>
-              <line class="pub-grid" x1="44" x2="330" y1="59.0" y2="59.0"/>
-              <text class="pub-tick" x="36" y="62.5" text-anchor="end">2.2</text>
+            <div class="pub-switch">
+              <button type="button" class="pub-nav pub-prev" aria-label="Previous material"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <p class="pub-heading" aria-live="polite"><span class="pub-material">PTFE</span> <span class="pub-count">1 of 4</span></p>
+              <button type="button" class="pub-nav pub-next" aria-label="Next material"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
+            <svg class="pub-plot" viewBox="0 0 340 250" aria-hidden="true" focusable="false" data-scale='{"L": 44, "R": 330, "T": 10, "B": 206, "x0": 1.3010299956639813, "x1": 3.6020599913279625, "y0": 1.4, "y1": 4.0}'>
+              <line class="pub-grid" x1="44" x2="330" y1="198.5" y2="198.5"/>
+              <text class="pub-tick" x="36" y="202.0" text-anchor="end">1.5</text>
+              <line class="pub-grid" x1="44" x2="330" y1="160.8" y2="160.8"/>
+              <text class="pub-tick" x="36" y="164.3" text-anchor="end">2.0</text>
+              <line class="pub-grid" x1="44" x2="330" y1="123.1" y2="123.1"/>
+              <text class="pub-tick" x="36" y="126.6" text-anchor="end">2.5</text>
+              <line class="pub-grid" x1="44" x2="330" y1="85.4" y2="85.4"/>
+              <text class="pub-tick" x="36" y="88.9" text-anchor="end">3.0</text>
+              <line class="pub-grid" x1="44" x2="330" y1="47.7" y2="47.7"/>
+              <text class="pub-tick" x="36" y="51.2" text-anchor="end">3.5</text>
               <line class="pub-grid" x1="44" x2="330" y1="10.0" y2="10.0"/>
-              <text class="pub-tick" x="36" y="13.5" text-anchor="end">2.4</text>
-              <line class="pub-gridx" x1="78.8" x2="78.8" y1="10" y2="206"/>
-              <text class="pub-tick" x="78.8" y="222" text-anchor="middle">100</text>
-              <line class="pub-gridx" x1="153.6" x2="153.6" y1="10" y2="206"/>
-              <text class="pub-tick" x="153.6" y="222" text-anchor="middle">300</text>
-              <line class="pub-gridx" x1="235.6" x2="235.6" y1="10" y2="206"/>
-              <text class="pub-tick" x="235.6" y="222" text-anchor="middle">1,000</text>
-              <line class="pub-gridx" x1="310.4" x2="310.4" y1="10" y2="206"/>
-              <text class="pub-tick" x="310.4" y="222" text-anchor="middle">3,000</text>
+              <text class="pub-tick" x="36" y="13.5" text-anchor="end">4.0</text>
+              <line class="pub-gridx" x1="65.9" x2="65.9" y1="10" y2="206"/>
+              <text class="pub-tick" x="65.9" y="222" text-anchor="middle">30</text>
+              <line class="pub-gridx" x1="130.9" x2="130.9" y1="10" y2="206"/>
+              <text class="pub-tick" x="130.9" y="222" text-anchor="middle">100</text>
+              <line class="pub-gridx" x1="190.2" x2="190.2" y1="10" y2="206"/>
+              <text class="pub-tick" x="190.2" y="222" text-anchor="middle">300</text>
+              <line class="pub-gridx" x1="255.2" x2="255.2" y1="10" y2="206"/>
+              <text class="pub-tick" x="255.2" y="222" text-anchor="middle">1,000</text>
+              <line class="pub-gridx" x1="314.5" x2="314.5" y1="10" y2="206"/>
+              <text class="pub-tick" x="314.5" y="222" text-anchor="middle">3,000</text>
               <path class="pub-axis" d="M44,10 L44,206 L330,206"/>
-              <line class="pub-bulk" x1="44" x2="330" y1="45.1" y2="45.1"/>
+              <line class="pub-bulk" data-v="2.256760773470862" x1="44" x2="330" y1="141.4" y2="141.4"/>
               <text class="pub-title" x="187" y="244" text-anchor="middle">Sample thickness (µm, log scale)</text>
               <text class="pub-title" x="12" y="108" text-anchor="middle" transform="rotate(-90 12 108)">Real permittivity ε</text>
               <g class="pub-points">
-              <circle class="pt pt-corrected" data-i="0" data-t="78" data-v="2.245" cx="61.9" cy="48.0" r="3.6"/>
-                <circle class="pt pt-corrected" data-i="1" data-t="133" data-v="2.295" cx="98.2" cy="35.7" r="3.6"/>
-                <circle class="pt pt-corrected" data-i="2" data-t="262" data-v="2.16" cx="144.4" cy="68.8" r="3.6"/>
-                <circle class="pt pt-corrected" data-i="3" data-t="397" data-v="2.148" cx="172.7" cy="71.7" r="3.6"/>
-                <circle class="pt pt-corrected" data-i="4" data-t="78" data-v="2.245" cx="61.9" cy="48.0" r="3.6"/>
-                <circle class="pt pt-corrected" data-i="5" data-t="133" data-v="2.281" cx="98.2" cy="39.2" r="3.6"/>
-                <circle class="pt pt-corrected" data-i="6" data-t="262" data-v="2.244" cx="144.4" cy="48.2" r="3.6"/>
-                <circle class="pt pt-corrected" data-i="7" data-t="397" data-v="2.341" cx="172.7" cy="24.5" r="3.6"/>
-                <circle class="pt pt-corrected" data-i="8" data-t="134" data-v="2.349" cx="98.7" cy="22.5" r="3.6"/>
-                <circle class="pt pt-corrected" data-i="9" data-t="518" data-v="2.271" cx="190.8" cy="41.6" r="3.6"/>
-                <circle class="pt pt-corrected" data-i="10" data-t="525" data-v="2.28" cx="191.7" cy="39.4" r="3.6"/>
-                <circle class="pt pt-corrected" data-i="11" data-t="825" data-v="2.292" cx="222.5" cy="36.5" r="3.6"/>
-                <circle class="pt pt-corrected" data-i="12" data-t="78" data-v="2.317" cx="61.9" cy="30.3" r="3.6"/>
-                <circle class="pt pt-corrected" data-i="13" data-t="130" data-v="2.306" cx="96.7" cy="33.0" r="3.6"/>
-                <circle class="pt pt-corrected" data-i="14" data-t="133" data-v="2.353" cx="98.2" cy="21.5" r="3.6"/>
-                <circle class="pt pt-corrected" data-i="15" data-t="252" data-v="2.253" cx="141.7" cy="46.0" r="3.6"/>
-                <circle class="pt pt-corrected" data-i="16" data-t="397" data-v="2.272" cx="172.7" cy="41.4" r="3.6"/>
-                <circle class="pt pt-corrected" data-i="17" data-t="518" data-v="2.249" cx="190.8" cy="47.0" r="3.6"/>
-                <circle class="pt pt-corrected" data-i="18" data-t="525" data-v="2.28" cx="191.7" cy="39.4" r="3.6"/>
-                <circle class="pt pt-corrected" data-i="19" data-t="825" data-v="2.281" cx="222.5" cy="39.2" r="3.6"/>
-                <circle class="pt pt-corrected" data-i="20" data-t="1542" data-v="2.165" cx="265.1" cy="67.6" r="3.6"/>
-                <circle class="pt pt-corrected" data-i="21" data-t="3109" data-v="2.239" cx="312.8" cy="49.4" r="3.6"/>
-                <circle class="pt pt-corrected" data-i="22" data-t="130" data-v="2.32" cx="96.7" cy="29.6" r="3.6"/>
-                <circle class="pt pt-corrected" data-i="23" data-t="262" data-v="2.268" cx="144.4" cy="42.3" r="3.6"/>
-                <circle class="pt pt-corrected" data-i="24" data-t="396" data-v="2.296" cx="172.5" cy="35.5" r="3.6"/>
-                <circle class="pt pt-corrected" data-i="25" data-t="518" data-v="2.282" cx="190.8" cy="38.9" r="3.6"/>
-                <circle class="pt pt-corrected" data-i="26" data-t="532" data-v="2.301" cx="192.6" cy="34.3" r="3.6"/>
-                <circle class="pt pt-corrected" data-i="27" data-t="826" data-v="2.324" cx="222.6" cy="28.6" r="3.6"/>
-                <circle class="pt pt-corrected" data-i="28" data-t="1358" data-v="2.336" cx="256.4" cy="25.7" r="3.6"/>
-                <circle class="pt pt-corrected" data-i="29" data-t="1881" data-v="2.302" cx="278.6" cy="34.0" r="3.6"/>
-                <circle class="pt pt-corrected" data-i="30" data-t="2408" data-v="2.306" cx="295.4" cy="33.0" r="3.6"/>
-                <circle class="pt pt-measured" data-i="0" data-t="78" data-v="1.68" cx="61.9" cy="186.4" r="3.6"/>
-                <circle class="pt pt-measured" data-i="1" data-t="133" data-v="1.91" cx="98.2" cy="130.1" r="3.6"/>
-                <circle class="pt pt-measured" data-i="2" data-t="262" data-v="1.97" cx="144.4" cy="115.4" r="3.6"/>
-                <circle class="pt pt-measured" data-i="3" data-t="397" data-v="2.02" cx="172.7" cy="103.1" r="3.6"/>
-                <circle class="pt pt-measured" data-i="4" data-t="78" data-v="1.68" cx="61.9" cy="186.4" r="3.6"/>
-                <circle class="pt pt-measured" data-i="5" data-t="133" data-v="1.9" cx="98.2" cy="132.5" r="3.6"/>
-                <circle class="pt pt-measured" data-i="6" data-t="262" data-v="2.04" cx="144.4" cy="98.2" r="3.6"/>
-                <circle class="pt pt-measured" data-i="7" data-t="397" data-v="2.19" cx="172.7" cy="61.5" r="3.6"/>
-                <circle class="pt pt-measured" data-i="8" data-t="134" data-v="1.95" cx="98.7" cy="120.3" r="3.6"/>
-                <circle class="pt pt-measured" data-i="9" data-t="518" data-v="2.16" cx="190.8" cy="68.8" r="3.6"/>
-                <circle class="pt pt-measured" data-i="10" data-t="525" data-v="2.17" cx="191.7" cy="66.4" r="3.6"/>
-                <circle class="pt pt-measured" data-i="11" data-t="825" data-v="2.22" cx="222.5" cy="54.1" r="3.6"/>
-                <circle class="pt pt-measured" data-i="12" data-t="78" data-v="1.72" cx="61.9" cy="176.6" r="3.6"/>
-                <circle class="pt pt-measured" data-i="13" data-t="130" data-v="1.91" cx="96.7" cy="130.1" r="3.6"/>
-                <circle class="pt pt-measured" data-i="14" data-t="133" data-v="1.95" cx="98.2" cy="120.3" r="3.6"/>
-                <circle class="pt pt-measured" data-i="15" data-t="252" data-v="2.04" cx="141.7" cy="98.2" r="3.6"/>
-                <circle class="pt pt-measured" data-i="16" data-t="397" data-v="2.13" cx="172.7" cy="76.2" r="3.6"/>
-                <circle class="pt pt-measured" data-i="17" data-t="518" data-v="2.14" cx="190.8" cy="73.7" r="3.6"/>
-                <circle class="pt pt-measured" data-i="18" data-t="525" data-v="2.17" cx="191.7" cy="66.4" r="3.6"/>
-                <circle class="pt pt-measured" data-i="19" data-t="825" data-v="2.21" cx="222.5" cy="56.5" r="3.6"/>
-                <circle class="pt pt-measured" data-i="20" data-t="1542" data-v="2.13" cx="265.1" cy="76.2" r="3.6"/>
-                <circle class="pt pt-measured" data-i="21" data-t="3109" data-v="2.22" cx="312.8" cy="54.1" r="3.6"/>
-                <circle class="pt pt-measured" data-i="22" data-t="130" data-v="1.92" cx="96.7" cy="127.6" r="3.6"/>
-                <circle class="pt pt-measured" data-i="23" data-t="262" data-v="2.06" cx="144.4" cy="93.3" r="3.6"/>
-                <circle class="pt pt-measured" data-i="24" data-t="396" data-v="2.15" cx="172.5" cy="71.3" r="3.6"/>
-                <circle class="pt pt-measured" data-i="25" data-t="518" data-v="2.17" cx="190.8" cy="66.4" r="3.6"/>
-                <circle class="pt pt-measured" data-i="26" data-t="532" data-v="2.19" cx="192.6" cy="61.5" r="3.6"/>
-                <circle class="pt pt-measured" data-i="27" data-t="826" data-v="2.25" cx="222.6" cy="46.7" r="3.6"/>
-                <circle class="pt pt-measured" data-i="28" data-t="1358" data-v="2.29" cx="256.4" cy="36.9" r="3.6"/>
-                <circle class="pt pt-measured" data-i="29" data-t="1881" data-v="2.27" cx="278.6" cy="41.8" r="3.6"/>
-                <circle class="pt pt-measured" data-i="30" data-t="2408" data-v="2.28" cx="295.4" cy="39.4" r="3.6"/>
+              <circle class="pt pt-corrected" data-i="0" data-t="78" data-v="2.245" cx="117.5" cy="142.3" r="3.6"/>
+                <circle class="pt pt-corrected" data-i="1" data-t="133" data-v="2.295" cx="146.3" cy="138.5" r="3.6"/>
+                <circle class="pt pt-corrected" data-i="2" data-t="262" data-v="2.16" cx="182.9" cy="148.7" r="3.6"/>
+                <circle class="pt pt-corrected" data-i="3" data-t="397" data-v="2.148" cx="205.3" cy="149.6" r="3.6"/>
+                <circle class="pt pt-corrected" data-i="4" data-t="78" data-v="2.245" cx="117.5" cy="142.3" r="3.6"/>
+                <circle class="pt pt-corrected" data-i="5" data-t="133" data-v="2.281" cx="146.3" cy="139.6" r="3.6"/>
+                <circle class="pt pt-corrected" data-i="6" data-t="262" data-v="2.244" cx="182.9" cy="142.4" r="3.6"/>
+                <circle class="pt pt-corrected" data-i="7" data-t="397" data-v="2.341" cx="205.3" cy="135.1" r="3.6"/>
+                <circle class="pt pt-corrected" data-i="8" data-t="134" data-v="2.349" cx="146.7" cy="134.5" r="3.6"/>
+                <circle class="pt pt-corrected" data-i="9" data-t="518" data-v="2.271" cx="219.7" cy="140.3" r="3.6"/>
+                <circle class="pt pt-corrected" data-i="10" data-t="525" data-v="2.28" cx="220.4" cy="139.7" r="3.6"/>
+                <circle class="pt pt-corrected" data-i="11" data-t="825" data-v="2.292" cx="244.8" cy="138.8" r="3.6"/>
+                <circle class="pt pt-corrected" data-i="12" data-t="78" data-v="2.317" cx="117.5" cy="136.9" r="3.6"/>
+                <circle class="pt pt-corrected" data-i="13" data-t="130" data-v="2.306" cx="145.0" cy="137.7" r="3.6"/>
+                <circle class="pt pt-corrected" data-i="14" data-t="133" data-v="2.353" cx="146.3" cy="134.2" r="3.6"/>
+                <circle class="pt pt-corrected" data-i="15" data-t="252" data-v="2.253" cx="180.8" cy="141.7" r="3.6"/>
+                <circle class="pt pt-corrected" data-i="16" data-t="397" data-v="2.272" cx="205.3" cy="140.3" r="3.6"/>
+                <circle class="pt pt-corrected" data-i="17" data-t="518" data-v="2.249" cx="219.7" cy="142.0" r="3.6"/>
+                <circle class="pt pt-corrected" data-i="18" data-t="525" data-v="2.28" cx="220.4" cy="139.7" r="3.6"/>
+                <circle class="pt pt-corrected" data-i="19" data-t="825" data-v="2.281" cx="244.8" cy="139.6" r="3.6"/>
+                <circle class="pt pt-corrected" data-i="20" data-t="1542" data-v="2.165" cx="278.5" cy="148.3" r="3.6"/>
+                <circle class="pt pt-corrected" data-i="21" data-t="3109" data-v="2.239" cx="316.4" cy="142.8" r="3.6"/>
+                <circle class="pt pt-corrected" data-i="22" data-t="130" data-v="2.32" cx="145.0" cy="136.6" r="3.6"/>
+                <circle class="pt pt-corrected" data-i="23" data-t="262" data-v="2.268" cx="182.9" cy="140.6" r="3.6"/>
+                <circle class="pt pt-corrected" data-i="24" data-t="396" data-v="2.296" cx="205.2" cy="138.5" r="3.6"/>
+                <circle class="pt pt-corrected" data-i="25" data-t="518" data-v="2.282" cx="219.7" cy="139.5" r="3.6"/>
+                <circle class="pt pt-corrected" data-i="26" data-t="532" data-v="2.301" cx="221.1" cy="138.1" r="3.6"/>
+                <circle class="pt pt-corrected" data-i="27" data-t="826" data-v="2.324" cx="244.8" cy="136.3" r="3.6"/>
+                <circle class="pt pt-corrected" data-i="28" data-t="1358" data-v="2.336" cx="271.7" cy="135.4" r="3.6"/>
+                <circle class="pt pt-corrected" data-i="29" data-t="1881" data-v="2.302" cx="289.3" cy="138.0" r="3.6"/>
+                <circle class="pt pt-corrected" data-i="30" data-t="2408" data-v="2.306" cx="302.6" cy="137.7" r="3.6"/>
+                <circle class="pt pt-measured" data-i="0" data-t="78" data-v="1.68" cx="117.5" cy="184.9" r="3.6"/>
+                <circle class="pt pt-measured" data-i="1" data-t="133" data-v="1.91" cx="146.3" cy="167.6" r="3.6"/>
+                <circle class="pt pt-measured" data-i="2" data-t="262" data-v="1.97" cx="182.9" cy="163.0" r="3.6"/>
+                <circle class="pt pt-measured" data-i="3" data-t="397" data-v="2.02" cx="205.3" cy="159.3" r="3.6"/>
+                <circle class="pt pt-measured" data-i="4" data-t="78" data-v="1.68" cx="117.5" cy="184.9" r="3.6"/>
+                <circle class="pt pt-measured" data-i="5" data-t="133" data-v="1.9" cx="146.3" cy="168.3" r="3.6"/>
+                <circle class="pt pt-measured" data-i="6" data-t="262" data-v="2.04" cx="182.9" cy="157.8" r="3.6"/>
+                <circle class="pt pt-measured" data-i="7" data-t="397" data-v="2.19" cx="205.3" cy="146.4" r="3.6"/>
+                <circle class="pt pt-measured" data-i="8" data-t="134" data-v="1.95" cx="146.7" cy="164.5" r="3.6"/>
+                <circle class="pt pt-measured" data-i="9" data-t="518" data-v="2.16" cx="219.7" cy="148.7" r="3.6"/>
+                <circle class="pt pt-measured" data-i="10" data-t="525" data-v="2.17" cx="220.4" cy="148.0" r="3.6"/>
+                <circle class="pt pt-measured" data-i="11" data-t="825" data-v="2.22" cx="244.8" cy="144.2" r="3.6"/>
+                <circle class="pt pt-measured" data-i="12" data-t="78" data-v="1.72" cx="117.5" cy="181.9" r="3.6"/>
+                <circle class="pt pt-measured" data-i="13" data-t="130" data-v="1.91" cx="145.0" cy="167.6" r="3.6"/>
+                <circle class="pt pt-measured" data-i="14" data-t="133" data-v="1.95" cx="146.3" cy="164.5" r="3.6"/>
+                <circle class="pt pt-measured" data-i="15" data-t="252" data-v="2.04" cx="180.8" cy="157.8" r="3.6"/>
+                <circle class="pt pt-measured" data-i="16" data-t="397" data-v="2.13" cx="205.3" cy="151.0" r="3.6"/>
+                <circle class="pt pt-measured" data-i="17" data-t="518" data-v="2.14" cx="219.7" cy="150.2" r="3.6"/>
+                <circle class="pt pt-measured" data-i="18" data-t="525" data-v="2.17" cx="220.4" cy="148.0" r="3.6"/>
+                <circle class="pt pt-measured" data-i="19" data-t="825" data-v="2.21" cx="244.8" cy="144.9" r="3.6"/>
+                <circle class="pt pt-measured" data-i="20" data-t="1542" data-v="2.13" cx="278.5" cy="151.0" r="3.6"/>
+                <circle class="pt pt-measured" data-i="21" data-t="3109" data-v="2.22" cx="316.4" cy="144.2" r="3.6"/>
+                <circle class="pt pt-measured" data-i="22" data-t="130" data-v="1.92" cx="145.0" cy="166.8" r="3.6"/>
+                <circle class="pt pt-measured" data-i="23" data-t="262" data-v="2.06" cx="182.9" cy="156.2" r="3.6"/>
+                <circle class="pt pt-measured" data-i="24" data-t="396" data-v="2.15" cx="205.2" cy="149.5" r="3.6"/>
+                <circle class="pt pt-measured" data-i="25" data-t="518" data-v="2.17" cx="219.7" cy="148.0" r="3.6"/>
+                <circle class="pt pt-measured" data-i="26" data-t="532" data-v="2.19" cx="221.1" cy="146.4" r="3.6"/>
+                <circle class="pt pt-measured" data-i="27" data-t="826" data-v="2.25" cx="244.8" cy="141.9" r="3.6"/>
+                <circle class="pt pt-measured" data-i="28" data-t="1358" data-v="2.29" cx="271.7" cy="138.9" r="3.6"/>
+                <circle class="pt pt-measured" data-i="29" data-t="1881" data-v="2.27" cx="289.3" cy="140.4" r="3.6"/>
+                <circle class="pt pt-measured" data-i="30" data-t="2408" data-v="2.28" cx="302.6" cy="139.7" r="3.6"/>
               </g>
             </svg>
             <div class="pub-tip" aria-hidden="true" hidden></div>
             <ul class="pub-legend">
               <li><span class="key key-measured"></span>Measured</li>
               <li><span class="key key-corrected"></span>Corrected</li>
-              <li><span class="key key-bulk"></span>Bulk ≈ 2.26</li>
+              <li><span class="key key-bulk"></span>Bulk ≈ <span class="bulk-val">2.26</span></li>
             </ul>
-            <table class="sr-only">
-              <caption>PTFE real permittivity by sample thickness, measured and corrected for stray capacitance (bulk ≈ 2.26)</caption>
-              <thead><tr><th scope="col">Thickness (µm)</th><th scope="col">Measured ε</th><th scope="col">Corrected ε</th></tr></thead>
-              <tbody>
-                <tr><td>78</td><td>1.68</td><td>2.245</td></tr>
-                <tr><td>133</td><td>1.91</td><td>2.295</td></tr>
-                <tr><td>262</td><td>1.97</td><td>2.16</td></tr>
-                <tr><td>397</td><td>2.02</td><td>2.148</td></tr>
-                <tr><td>78</td><td>1.68</td><td>2.245</td></tr>
-                <tr><td>133</td><td>1.9</td><td>2.281</td></tr>
-                <tr><td>262</td><td>2.04</td><td>2.244</td></tr>
-                <tr><td>397</td><td>2.19</td><td>2.341</td></tr>
-                <tr><td>134</td><td>1.95</td><td>2.349</td></tr>
-                <tr><td>518</td><td>2.16</td><td>2.271</td></tr>
-                <tr><td>525</td><td>2.17</td><td>2.28</td></tr>
-                <tr><td>825</td><td>2.22</td><td>2.292</td></tr>
-                <tr><td>78</td><td>1.72</td><td>2.317</td></tr>
-                <tr><td>130</td><td>1.91</td><td>2.306</td></tr>
-                <tr><td>133</td><td>1.95</td><td>2.353</td></tr>
-                <tr><td>252</td><td>2.04</td><td>2.253</td></tr>
-                <tr><td>397</td><td>2.13</td><td>2.272</td></tr>
-                <tr><td>518</td><td>2.14</td><td>2.249</td></tr>
-                <tr><td>525</td><td>2.17</td><td>2.28</td></tr>
-                <tr><td>825</td><td>2.21</td><td>2.281</td></tr>
-                <tr><td>1542</td><td>2.13</td><td>2.165</td></tr>
-                <tr><td>3109</td><td>2.22</td><td>2.239</td></tr>
-                <tr><td>130</td><td>1.92</td><td>2.32</td></tr>
-                <tr><td>262</td><td>2.06</td><td>2.268</td></tr>
-                <tr><td>396</td><td>2.15</td><td>2.296</td></tr>
-                <tr><td>518</td><td>2.17</td><td>2.282</td></tr>
-                <tr><td>532</td><td>2.19</td><td>2.301</td></tr>
-                <tr><td>826</td><td>2.25</td><td>2.324</td></tr>
-                <tr><td>1358</td><td>2.29</td><td>2.336</td></tr>
-                <tr><td>1881</td><td>2.27</td><td>2.302</td></tr>
-                <tr><td>2408</td><td>2.28</td><td>2.306</td></tr>
-              </tbody>
-            </table>
+            <div class="sr-only">
+              <table>
+                <caption>PTFE real permittivity by sample thickness, measured and corrected for stray capacitance (bulk ≈ 2.26)</caption>
+                <thead><tr><th scope="col">Thickness (µm)</th><th scope="col">Measured ε</th><th scope="col">Corrected ε</th></tr></thead>
+                <tbody>
+                  <tr><td>78</td><td>1.68</td><td>2.245</td></tr>
+                  <tr><td>133</td><td>1.91</td><td>2.295</td></tr>
+                  <tr><td>262</td><td>1.97</td><td>2.16</td></tr>
+                  <tr><td>397</td><td>2.02</td><td>2.148</td></tr>
+                  <tr><td>78</td><td>1.68</td><td>2.245</td></tr>
+                  <tr><td>133</td><td>1.9</td><td>2.281</td></tr>
+                  <tr><td>262</td><td>2.04</td><td>2.244</td></tr>
+                  <tr><td>397</td><td>2.19</td><td>2.341</td></tr>
+                  <tr><td>134</td><td>1.95</td><td>2.349</td></tr>
+                  <tr><td>518</td><td>2.16</td><td>2.271</td></tr>
+                  <tr><td>525</td><td>2.17</td><td>2.28</td></tr>
+                  <tr><td>825</td><td>2.22</td><td>2.292</td></tr>
+                  <tr><td>78</td><td>1.72</td><td>2.317</td></tr>
+                  <tr><td>130</td><td>1.91</td><td>2.306</td></tr>
+                  <tr><td>133</td><td>1.95</td><td>2.353</td></tr>
+                  <tr><td>252</td><td>2.04</td><td>2.253</td></tr>
+                  <tr><td>397</td><td>2.13</td><td>2.272</td></tr>
+                  <tr><td>518</td><td>2.14</td><td>2.249</td></tr>
+                  <tr><td>525</td><td>2.17</td><td>2.28</td></tr>
+                  <tr><td>825</td><td>2.21</td><td>2.281</td></tr>
+                  <tr><td>1542</td><td>2.13</td><td>2.165</td></tr>
+                  <tr><td>3109</td><td>2.22</td><td>2.239</td></tr>
+                  <tr><td>130</td><td>1.92</td><td>2.32</td></tr>
+                  <tr><td>262</td><td>2.06</td><td>2.268</td></tr>
+                  <tr><td>396</td><td>2.15</td><td>2.296</td></tr>
+                  <tr><td>518</td><td>2.17</td><td>2.282</td></tr>
+                  <tr><td>532</td><td>2.19</td><td>2.301</td></tr>
+                  <tr><td>826</td><td>2.25</td><td>2.324</td></tr>
+                  <tr><td>1358</td><td>2.29</td><td>2.336</td></tr>
+                  <tr><td>1881</td><td>2.27</td><td>2.302</td></tr>
+                  <tr><td>2408</td><td>2.28</td><td>2.306</td></tr>
+                </tbody>
+              </table>
+              <table>
+                <caption>PEEK real permittivity by sample thickness, measured and corrected for stray capacitance (bulk ≈ 3.10)</caption>
+                <thead><tr><th scope="col">Thickness (µm)</th><th scope="col">Measured ε</th><th scope="col">Corrected ε</th></tr></thead>
+                <tbody>
+                  <tr><td>26</td><td>1.79</td><td>3.855</td></tr>
+                  <tr><td>50</td><td>2.18</td><td>3.299</td></tr>
+                  <tr><td>51</td><td>2.27</td><td>3.473</td></tr>
+                  <tr><td>80</td><td>2.46</td><td>3.234</td></tr>
+                  <tr><td>83</td><td>2.56</td><td>3.368</td></tr>
+                  <tr><td>127</td><td>2.8</td><td>3.38</td></tr>
+                  <tr><td>136</td><td>2.81</td><td>3.348</td></tr>
+                  <tr><td>251</td><td>3.09</td><td>3.417</td></tr>
+                  <tr><td>261</td><td>3.01</td><td>3.307</td></tr>
+                  <tr><td>269</td><td>2.96</td><td>3.237</td></tr>
+                  <tr><td>280</td><td>2.97</td><td>3.237</td></tr>
+                  <tr><td>516</td><td>3.17</td><td>3.329</td></tr>
+                  <tr><td>523</td><td>3.21</td><td>3.371</td></tr>
+                </tbody>
+              </table>
+              <table>
+                <caption>LDPE real permittivity by sample thickness, measured and corrected for stray capacitance (bulk ≈ 2.30)</caption>
+                <thead><tr><th scope="col">Thickness (µm)</th><th scope="col">Measured ε</th><th scope="col">Corrected ε</th></tr></thead>
+                <tbody>
+                  <tr><td>117</td><td>2.23</td><td>2.543</td></tr>
+                  <tr><td>118</td><td>2.18</td><td>2.475</td></tr>
+                  <tr><td>536</td><td>2.43</td><td>2.503</td></tr>
+                  <tr><td>538</td><td>2.44</td><td>2.514</td></tr>
+                </tbody>
+              </table>
+              <table>
+                <caption>Kapton real permittivity by sample thickness, measured and corrected for stray capacitance (bulk ≈ 3.20)</caption>
+                <thead><tr><th scope="col">Thickness (µm)</th><th scope="col">Measured ε</th><th scope="col">Corrected ε</th></tr></thead>
+                <tbody>
+                  <tr><td>24</td><td>1.76</td><td>3.296</td></tr>
+                  <tr><td>22</td><td>1.55</td><td>2.807</td></tr>
+                  <tr><td>28</td><td>1.67</td><td>2.689</td></tr>
+                  <tr><td>50</td><td>2.19</td><td>3.035</td></tr>
+                  <tr><td>53</td><td>2.32</td><td>3.214</td></tr>
+                  <tr><td>104</td><td>2.57</td><td>3.049</td></tr>
+                  <tr><td>49</td><td>2.51</td><td>3.721</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <script type="application/json" id="pub-data">[{"name":"PTFE","bulk":2.256760773470862,"rows":[{"t":78,"measured":1.68,"corrected":2.245},{"t":133,"measured":1.91,"corrected":2.295},{"t":262,"measured":1.97,"corrected":2.16},{"t":397,"measured":2.02,"corrected":2.148},{"t":78,"measured":1.68,"corrected":2.245},{"t":133,"measured":1.9,"corrected":2.281},{"t":262,"measured":2.04,"corrected":2.244},{"t":397,"measured":2.19,"corrected":2.341},{"t":134,"measured":1.95,"corrected":2.349},{"t":518,"measured":2.16,"corrected":2.271},{"t":525,"measured":2.17,"corrected":2.28},{"t":825,"measured":2.22,"corrected":2.292},{"t":78,"measured":1.72,"corrected":2.317},{"t":130,"measured":1.91,"corrected":2.306},{"t":133,"measured":1.95,"corrected":2.353},{"t":252,"measured":2.04,"corrected":2.253},{"t":397,"measured":2.13,"corrected":2.272},{"t":518,"measured":2.14,"corrected":2.249},{"t":525,"measured":2.17,"corrected":2.28},{"t":825,"measured":2.21,"corrected":2.281},{"t":1542,"measured":2.13,"corrected":2.165},{"t":3109,"measured":2.22,"corrected":2.239},{"t":130,"measured":1.92,"corrected":2.32},{"t":262,"measured":2.06,"corrected":2.268},{"t":396,"measured":2.15,"corrected":2.296},{"t":518,"measured":2.17,"corrected":2.282},{"t":532,"measured":2.19,"corrected":2.301},{"t":826,"measured":2.25,"corrected":2.324},{"t":1358,"measured":2.29,"corrected":2.336},{"t":1881,"measured":2.27,"corrected":2.302},{"t":2408,"measured":2.28,"corrected":2.306}]},{"name":"PEEK","bulk":3.1,"rows":[{"t":26,"measured":1.79,"corrected":3.855},{"t":50,"measured":2.18,"corrected":3.299},{"t":51,"measured":2.27,"corrected":3.473},{"t":80,"measured":2.46,"corrected":3.234},{"t":83,"measured":2.56,"corrected":3.368},{"t":127,"measured":2.8,"corrected":3.38},{"t":136,"measured":2.81,"corrected":3.348},{"t":251,"measured":3.09,"corrected":3.417},{"t":261,"measured":3.01,"corrected":3.307},{"t":269,"measured":2.96,"corrected":3.237},{"t":280,"measured":2.97,"corrected":3.237},{"t":516,"measured":3.17,"corrected":3.329},{"t":523,"measured":3.21,"corrected":3.371}]},{"name":"LDPE","bulk":2.3,"rows":[{"t":117,"measured":2.23,"corrected":2.543},{"t":118,"measured":2.18,"corrected":2.475},{"t":536,"measured":2.43,"corrected":2.503},{"t":538,"measured":2.44,"corrected":2.514}]},{"name":"Kapton","bulk":3.2,"rows":[{"t":24,"measured":1.76,"corrected":3.296},{"t":22,"measured":1.55,"corrected":2.807},{"t":28,"measured":1.67,"corrected":2.689},{"t":50,"measured":2.19,"corrected":3.035},{"t":53,"measured":2.32,"corrected":3.214},{"t":104,"measured":2.57,"corrected":3.049},{"t":49,"measured":2.51,"corrected":3.721}]}]</script>
           </figure>
         </div>
       </div>
@@ -698,36 +764,176 @@ experimental techniques</li>
     })();
   </script>
   <script>
-    // Publication chart: hovering (or tapping) near a sample shows its thickness and both values
+    // Publication chart: four materials on shared axes, switched with the arrows, the arrow keys or a swipe.
+    // On a switch every point glides to a point of the next material: where it has fewer points, several
+    // merge into one; where it has more, new ones split out of their nearest neighbour.
     (function () {
       var fig = document.querySelector('.pub-chart');
       if (!fig) return;
-      var svg = fig.querySelector('.pub-plot'), tip = fig.querySelector('.pub-tip');
-      var pts = [].slice.call(svg.querySelectorAll('.pt')), hot = [];
-      function clear() { hot.forEach(function (c) { c.classList.remove('hot'); }); hot = []; tip.hidden = true; }
+      var svg = fig.querySelector('.pub-plot'), layer = svg.querySelector('.pub-points'), tip = fig.querySelector('.pub-tip');
+      var bulkLine = svg.querySelector('.pub-bulk'), nameEl = fig.querySelector('.pub-material'), countEl = fig.querySelector('.pub-count');
+      var legendCorrected = fig.querySelector('.key-corrected').parentNode, legendBulk = fig.querySelector('.key-bulk').parentNode;
+      var bulkVal = legendBulk.querySelector('.bulk-val');
+      var MATS = JSON.parse(document.getElementById('pub-data').textContent);
+      var S = JSON.parse(svg.getAttribute('data-scale'));
+      var DUR = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700;
+      var NS = 'http://www.w3.org/2000/svg';
+      var current = 0, frame = 0, moving = [], bulkMove = null;
+
+      function sx(t) { return S.L + (Math.log10(t) - S.x0) / (S.x1 - S.x0) * (S.R - S.L); }
+      function sy(v) { return S.B - (v - S.y0) / (S.y1 - S.y0) * (S.B - S.T); }
+      function ease(p) { return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; }
+      function byX(a, b) { return a.x - b.x || a.y - b.y; }
+
+      function targets(m, kind) {
+        var key = kind === 'measured' ? 'measured' : 'corrected';
+        return MATS[m].rows.filter(function (r) { return r[key] != null; }).map(function (r) {
+          return { kind: kind, i: MATS[m].rows.indexOf(r), t: r.t, v: r[key], x: sx(r.t), y: sy(r[key]) };
+        }).sort(byX);
+      }
+      function circles(kind) {
+        return [].slice.call(layer.querySelectorAll('.pt-' + kind)).map(function (el) {
+          return { el: el, x: +el.getAttribute('cx'), y: +el.getAttribute('cy') };
+        }).sort(byX);
+      }
+      function spawn(kind, at) {
+        var el = document.createElementNS(NS, 'circle');
+        el.setAttribute('class', 'pt pt-' + kind);
+        el.setAttribute('r', '3.6');
+        el.setAttribute('cx', at.x); el.setAttribute('cy', at.y);
+        el.style.opacity = 0;
+        // hollow (corrected) points go underneath the solid ones
+        if (kind === 'corrected') layer.insertBefore(el, layer.firstChild); else layer.appendChild(el);
+        return el;
+      }
+      function settle(el, t) {   // a point that survives the move takes on its new identity right away
+        el.setAttribute('class', 'pt pt-' + t.kind);
+        el.dataset.i = t.i; el.dataset.t = t.t; el.dataset.v = t.v;
+      }
+
+      // Pair points left-to-right by rank: each source goes to the target at the same relative position.
+      // Several sources landing on one target merge (all but one fade out); targets nobody reached split
+      // out of the nearest source (they fade in). With spawnOnly the sources stay put (they belong to
+      // another pairing) and only new points are split out of them.
+      function pair(src, tgt, spawnOnly) {
+        var ns = src.length, nt = tgt.length, claimed = [];
+        if (!spawnOnly) src.forEach(function (s, j) {
+          var t = tgt[nt === 1 ? 0 : Math.round(j * (nt - 1) / Math.max(ns - 1, 1))];
+          var ti = tgt.indexOf(t);
+          if (!claimed[ti]) { claimed[ti] = true; settle(s.el, t); moving.push({ el: s.el, x0: s.x, y0: s.y, x1: t.x, y1: t.y, o0: 1, o1: 1 }); }
+          else moving.push({ el: s.el, x0: s.x, y0: s.y, x1: t.x, y1: t.y, o0: 1, o1: 0, remove: true });
+        });
+        tgt.forEach(function (t, i) {
+          if (claimed[i]) return;
+          var s = src[ns === 1 ? 0 : Math.round(i * (ns - 1) / Math.max(nt - 1, 1))];
+          var el = spawn(t.kind, s); settle(el, t);
+          moving.push({ el: el, x0: s.x, y0: s.y, x1: t.x, y1: t.y, o0: 0, o1: 1 });
+        });
+      }
+      // Points with no counterpart in the next material merge into its nearest points and fade away
+      function mergeAway(src, tgt) {
+        var ns = src.length, nt = tgt.length;
+        src.forEach(function (s, j) {
+          var t = tgt[nt === 1 ? 0 : Math.round(j * (nt - 1) / Math.max(ns - 1, 1))];
+          moving.push({ el: s.el, x0: s.x, y0: s.y, x1: t.x, y1: t.y, o0: 1, o1: 0, remove: true });
+        });
+      }
+
+      function draw(p) {
+        var e = ease(p);
+        moving.forEach(function (m) {
+          m.el.setAttribute('cx', (m.x0 + (m.x1 - m.x0) * e).toFixed(1));
+          m.el.setAttribute('cy', (m.y0 + (m.y1 - m.y0) * e).toFixed(1));
+          m.el.style.opacity = m.o0 + (m.o1 - m.o0) * e;
+        });
+        if (bulkMove) {
+          var y = (bulkMove.y0 + (bulkMove.y1 - bulkMove.y0) * e).toFixed(1);
+          bulkLine.setAttribute('y1', y); bulkLine.setAttribute('y2', y);
+        }
+      }
+      function land() {   // end (or cut short) the current move: everything at its destination
+        cancelAnimationFrame(frame);
+        draw(1);
+        moving.forEach(function (m) { if (m.remove) m.el.remove(); else m.el.style.opacity = ''; });
+        moving = []; bulkMove = null;
+      }
+
+      function go(n) {
+        land();   // a click mid-move starts the next move from where the points are now
+        clearTip();
+        var next = (n + MATS.length) % MATS.length, mat = MATS[next];
+        var hasCorrected = mat.rows.some(function (r) { return r.corrected != null; });
+        var curM = circles('measured'), curC = circles('corrected');
+        var tm = targets(next, 'measured');
+        pair(curM, tm);
+        if (hasCorrected) pair(curC.length ? curC : curM, targets(next, 'corrected'), !curC.length);
+        else mergeAway(curC, tm);
+        current = next;
+
+        nameEl.textContent = mat.name;
+        countEl.textContent = (next + 1) + ' of ' + MATS.length;
+        legendCorrected.hidden = !hasCorrected;
+        legendBulk.hidden = !mat.bulk;
+        bulkLine.classList.toggle('off', !mat.bulk);
+        if (mat.bulk) {
+          bulkVal.textContent = mat.bulk.toFixed(2);
+          bulkLine.dataset.v = mat.bulk;
+          bulkMove = { y0: +bulkLine.getAttribute('y1'), y1: sy(mat.bulk) };
+        }
+
+        if (!DUR) return land();
+        var start = null;
+        frame = requestAnimationFrame(function step(now) {
+          if (start === null) start = now;
+          var p = Math.min(1, (now - start) / DUR);
+          draw(p);
+          if (p < 1) frame = requestAnimationFrame(step); else land();
+        });
+      }
+
+      fig.querySelector('.pub-prev').addEventListener('click', function () { go(current - 1); });
+      fig.querySelector('.pub-next').addEventListener('click', function () { go(current + 1); });
+      fig.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowLeft') { e.preventDefault(); go(current - 1); }
+        if (e.key === 'ArrowRight') { e.preventDefault(); go(current + 1); }
+      });
+
+      // ---- tooltip: hovering (or tapping) near a sample shows its thickness and value(s) ----
+      var hot = [];
+      function clearTip() { hot.forEach(function (c) { c.classList.remove('hot'); }); hot = []; tip.hidden = true; }
       function near(e) {
+        if (moving.length) return;
         var best = null, bestD = 18 * 18;   // generous hit area: anything within ~18px
-        pts.forEach(function (c) {
+        [].forEach.call(layer.querySelectorAll('.pt'), function (c) {
           var b = c.getBoundingClientRect(), dx = b.left + b.width / 2 - e.clientX, dy = b.top + b.height / 2 - e.clientY, d = dx * dx + dy * dy;
           if (d < bestD) { bestD = d; best = c; }
         });
-        if (!best) return clear();
-        var i = best.dataset.i, pair = svg.querySelectorAll('.pt[data-i="' + i + '"]');
-        var m = svg.querySelector('.pt-measured[data-i="' + i + '"]'), c = svg.querySelector('.pt-corrected[data-i="' + i + '"]');
-        clear();
-        hot = [].slice.call(pair);
+        if (!best) return clearTip();
+        var i = best.dataset.i;
+        var m = layer.querySelector('.pt-measured[data-i="' + i + '"]'), c = layer.querySelector('.pt-corrected[data-i="' + i + '"]');
+        clearTip();
+        hot = [m, c].filter(Boolean);
         hot.forEach(function (el) { el.classList.add('hot'); });
-        tip.innerHTML = '<strong>' + m.dataset.t + ' µm</strong><br>Measured ' + m.dataset.v + '<br>Corrected ' + c.dataset.v;
+        tip.innerHTML = '<strong>' + m.dataset.t + ' µm</strong><br>' +
+          (c ? 'Measured ' + m.dataset.v + '<br>Corrected ' + c.dataset.v : 'Permittivity ' + m.dataset.v);
         tip.hidden = false;
         var fb = fig.getBoundingClientRect(), pb = best.getBoundingClientRect();
         var x = pb.left + pb.width / 2 - fb.left, y = pb.top - fb.top;
-        var left = Math.min(Math.max(0, x - tip.offsetWidth / 2), fb.width - tip.offsetWidth);
-        tip.style.left = left + 'px';
+        tip.style.left = Math.min(Math.max(0, x - tip.offsetWidth / 2), fb.width - tip.offsetWidth) + 'px';
         tip.style.top = Math.max(0, y - tip.offsetHeight - 10) + 'px';
       }
+
+      // ---- swipe left/right on the plot to switch ----
+      var down = null;
+      svg.addEventListener('pointerdown', function (e) { down = { x: e.clientX, y: e.clientY }; near(e); });
       svg.addEventListener('pointermove', near);
-      svg.addEventListener('pointerdown', near);
-      svg.addEventListener('pointerleave', clear);
+      svg.addEventListener('pointerleave', clearTip);
+      window.addEventListener('pointerup', function (e) {
+        if (!down) return;
+        var dx = e.clientX - down.x, dy = e.clientY - down.y;
+        down = null;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(current + (dx < 0 ? 1 : -1));
+      });
     })();
   </script>
   <script id="hero-intro">
