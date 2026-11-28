@@ -103,6 +103,7 @@
       position: fixed; inset: 0; width: 100%; height: 100%;
       z-index: 50; pointer-events: none; display: block;
     }
+    .water-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
     /* interference waves: a nod to the physics */
     .waves { height: 160vh; opacity: var(--wave-opacity); }
     .waves svg { width: 100%; height: 100%; display: block; }
@@ -289,6 +290,7 @@
     <div class="bg-layer stars-near" data-speed="0.12"></div>
   </div>
 
+  <div class="page">
   <nav class="nav" aria-label="Main">
     <div class="wrap">
       <a class="brand" href="#top">Cameron Eggleston<span>.</span></a>
@@ -424,6 +426,7 @@
   <footer>
     <div class="wrap">© <span id="year">2026</span> Cameron Eggleston · Built with GitHub Pages</div>
   </footer>
+  </div>
 
   <script>
     document.getElementById('year').textContent = new Date().getFullYear();
@@ -475,160 +478,45 @@
   </script>
   <!-- ================= WATER FILM =================
        A thin film of water over the screen. The surface height is simulated with the
-       2D wave equation on the GPU; the pointer drags through it, clicks splash it.
-       Tweak the numbers in CONFIG below. -->
+       2D wave equation: on the GPU with WebGL2, or on the CPU when WebGL isn't available.
+       The pointer drags through it, clicks splash it, and the page underneath is refracted
+       through it with the SVG displacement filter below. Tweak the numbers in CONFIG. -->
   <canvas class="water" aria-hidden="true"></canvas>
+  <svg class="water-defs" aria-hidden="true" focusable="false">
+    <filter id="water-refract" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse"
+            color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1">
+      <feFlood flood-color="rgb(128,128,128)" result="flat"/>
+      <feImage id="water-map" preserveAspectRatio="none" x="0" y="0" width="1" height="1" result="ripples"/>
+      <feMerge result="map"><feMergeNode in="flat"/><feMergeNode in="ripples"/></feMerge>
+      <feDisplacementMap in="SourceGraphic" in2="map" scale="24" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
   <script>
     (function () {
       var canvas = document.querySelector('.water');
+      var page = document.querySelector('.page');
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { canvas.remove(); return; }
 
       var CONFIG = {
-        cellPx: 2,          // CSS pixels per simulation cell (smaller = finer, heavier)
-        stepsPerSecond: 200,// simulation speed: higher = ripples travel faster
-        damping: 0.982,     // per step; lower = ripples die out sooner
-        viscosity: 0.04,    // smooths fine ripples, like a thin film of water (0 = none)
-        dragRadius: 14,     // CSS px: how wide a "finger" dragging through the film is
+        // simulation (these are the GPU's numbers; the CPU fallback converts them for its coarser grid)
+        cellPx: 2,           // CSS pixels per simulation cell (smaller = finer, heavier)
+        stepsPerSecond: 200, // simulation speed: higher = ripples travel faster
+        damping: 0.982,      // per step; lower = ripples die out sooner
+        viscosity: 0.04,     // smooths fine ripples, like a thin film of water (0 = none)
+        cpuCellPx: 5,        // cell size when there's no WebGL and the CPU runs the simulation
+        // pointer
+        dragRadius: 14,      // CSS px: how wide a "finger" dragging through the film is
         dragStrength: 0.0035,// how hard dragging pushes the water
-        splashRadius: 26,   // CSS px: size of a click splash
+        splashRadius: 26,    // CSS px: size of a click splash
         splashStrength: 0.45,
-        sleepAfterMs: 7000  // stop the loop this long after the last touch (saves battery)
+        // refraction of the page underneath
+        refraction: 4,       // CSS px the page appears to shift per unit of water slope (0 = off)
+        maxShift: 6,         // CSS px: the most the page can be shifted (eased in, never a hard cut-off)
+        refractSmoothPx: 10, // CSS px: slope is measured over this distance; bigger = smoother bending
+        mapCellPx: 8,        // CSS px per pixel of the refraction map (bigger = cheaper, softer)
+        sleepAfterMs: 7000   // stop the loop this long after the last touch (saves battery)
       };
-
-      var gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false });
-      if (!gl || !gl.getExtension('EXT_color_buffer_float')) { canvas.remove(); return; }
-
-      // ---------- shaders ----------
-      var VERT = '#version 300 es\nin vec2 aPos; out vec2 vUv;\n' +
-                 'void main(){ vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }';
-
-      var HEAD = '#version 300 es\nprecision highp float;\nin vec2 vUv; out vec4 outColor;\n' +
-                 'uniform sampler2D uSim; uniform vec2 uTexel;\n';
-
-      // Wave equation: each cell accelerates toward the average of its neighbours.
-      // r = height, g = vertical velocity
-      var UPDATE = HEAD +
-        'uniform float uDamping; uniform float uViscosity;\n' +
-        'void main(){\n' +
-        '  vec4 c = texture(uSim, vUv);\n' +
-        '  float avg = 0.25 * (texture(uSim, vUv + vec2(uTexel.x, 0.0)).r + texture(uSim, vUv - vec2(uTexel.x, 0.0)).r +\n' +
-        '                     texture(uSim, vUv + vec2(0.0, uTexel.y)).r + texture(uSim, vUv - vec2(0.0, uTexel.y)).r);\n' +
-        '  c.g += (avg - c.r) * 2.0;\n' +
-        '  c.g *= uDamping;\n' +
-        '  c.r += c.g;\n' +
-        '  c.r += (avg - c.r) * uViscosity;\n' +
-        '  c.r *= 0.998;\n' +              // film slowly levels back out
-        '  outColor = c;\n' +
-        '}';
-
-      // Push the surface along a segment A->B (a capsule), smooth cosine falloff
-      var DROP = HEAD +
-        'uniform vec2 uA; uniform vec2 uB; uniform float uRadius; uniform float uStrength;\n' +
-        'void main(){\n' +
-        '  vec4 c = texture(uSim, vUv);\n' +
-        '  vec2 p = vUv / uTexel;\n' +
-        '  vec2 ab = uB - uA;\n' +
-        '  float t = clamp(dot(p - uA, ab) / max(dot(ab, ab), 1e-4), 0.0, 1.0);\n' +
-        '  float d = length(p - (uA + ab * t));\n' +
-        '  float k = max(0.0, 1.0 - d / uRadius);\n' +
-        '  k = 0.5 - 0.5 * cos(k * 3.14159265);\n' +
-        '  c.r += k * uStrength;\n' +
-        '  outColor = c;\n' +
-        '}';
-
-      // Light the surface like water sitting on glass: specular glints, soft shading on
-      // slopes, and caustics where the curved surface focuses light.
-      var RENDER = HEAD +
-        'uniform float uSpec; uniform float uLight; uniform float uShadow; uniform float uCaustic;\n' +
-        'uniform vec3 uTint; uniform vec3 uShadowTint; uniform float uSlope;\n' +
-        'void main(){\n' +
-        '  float h  = texture(uSim, vUv).r;\n' +
-        '  float hL = texture(uSim, vUv - vec2(uTexel.x, 0.0)).r;\n' +
-        '  float hR = texture(uSim, vUv + vec2(uTexel.x, 0.0)).r;\n' +
-        '  float hD = texture(uSim, vUv - vec2(0.0, uTexel.y)).r;\n' +
-        '  float hU = texture(uSim, vUv + vec2(0.0, uTexel.y)).r;\n' +
-        '  vec3 n = normalize(vec3((hL - hR) * uSlope, (hD - hU) * uSlope, 1.0));\n' +
-        '  vec3 L = normalize(vec3(-0.45, 0.55, 1.0));\n' +       // light from the top-left
-        '  vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));\n' +
-        '  float flatSpec = pow(H.z, 90.0);\n' +
-        '  float spec = max(pow(max(dot(n, H), 0.0), 90.0) - flatSpec, 0.0);\n' +
-        '  float shade = dot(n, L) - L.z;\n' +                    // 0 on a flat film
-        '  float caustic = max(-(hL + hR + hU + hD - 4.0 * h) * uSlope * 2.0, 0.0);\n' +
-        '  float light = clamp(spec * uSpec + max(shade, 0.0) * uLight + caustic * uCaustic, 0.0, 1.0);\n' +
-        '  float dark  = clamp(max(-shade, 0.0) * uShadow, 0.0, 0.3);\n' +
-        '  vec3 col = mix(vec3(1.0), uTint, clamp(0.35 + caustic, 0.0, 0.8));\n' +
-        '  outColor = vec4(col * light + uShadowTint * dark, clamp(light + dark, 0.0, 1.0));\n' +  // premultiplied
-        '}';
-
-      function compile(type, src) {
-        var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
-        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
-        return s;
-      }
-      function program(fsSrc) {
-        var p = gl.createProgram();
-        gl.attachShader(p, compile(gl.VERTEX_SHADER, VERT));
-        gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fsSrc));
-        gl.bindAttribLocation(p, 0, 'aPos');
-        gl.linkProgram(p);
-        if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-        var u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
-        for (var i = 0; i < n; i++) { var name = gl.getActiveUniform(p, i).name; u[name] = gl.getUniformLocation(p, name); }
-        return { p: p, u: u };
-      }
-
-      var progUpdate, progDrop, progRender;
-      try { progUpdate = program(UPDATE); progDrop = program(DROP); progRender = program(RENDER); }
-      catch (err) { canvas.remove(); return; }
-
-      // one triangle that covers the whole viewport
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-      gl.enableVertexAttribArray(0);
-      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-      gl.disable(gl.BLEND);
-
-      // ---------- simulation state (ping-pong float textures) ----------
-      var simW = 0, simH = 0, cssW = 0, cssH = 0, targets = [], cur = 0;
-
-      function makeTarget(w, h) {
-        var tex = gl.createTexture();
-        gl.bindTexture(gl.TEXTURE_2D, tex);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        var fb = gl.createFramebuffer();
-        gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
-        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-        gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-        return { tex: tex, fb: fb };
-      }
-
-      function resize() {
-        cssW = window.innerWidth; cssH = window.innerHeight;
-        var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-        canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
-        var w = Math.ceil(cssW / CONFIG.cellPx), h = Math.ceil(cssH / CONFIG.cellPx);
-        if (w === simW && h === simH) return;
-        targets.forEach(function (t) { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); });
-        simW = w; simH = h; targets = [makeTarget(w, h), makeTarget(w, h)]; cur = 0;
-      }
-
-      // run a shader over the simulation, reading from current and writing to the other buffer
-      function simPass(prog, setUniforms) {
-        var src = targets[cur], dst = targets[1 - cur];
-        gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fb);
-        gl.viewport(0, 0, simW, simH);
-        gl.useProgram(prog.p);
-        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src.tex);
-        gl.uniform1i(prog.u.uSim, 0);
-        gl.uniform2f(prog.u.uTexel, 1 / simW, 1 / simH);
-        setUniforms(prog.u);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
-        cur = 1 - cur;
-      }
+      var SLOPE = 60;        // turns height differences between neighbouring GPU cells into slope
 
       // ---------- theme ----------
       var look = {};
@@ -646,22 +534,469 @@
         look.shadowTint = light ? [0.20, 0.33, 0.40] : [0.0, 0.03, 0.06];
       }
 
+      // =====================================================================
+      // GPU version (WebGL2): fine grid, all the work done in shaders
+      // =====================================================================
+      function createGpuWater(canvas) {
+        var gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false });
+        if (!gl || !gl.getExtension('EXT_color_buffer_float')) return null;
+
+        // ---------- shaders ----------
+        var VERT = '#version 300 es\nin vec2 aPos; out vec2 vUv;\n' +
+                   'void main(){ vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }';
+
+        var HEAD = '#version 300 es\nprecision highp float;\nin vec2 vUv; out vec4 outColor;\n' +
+                   'uniform sampler2D uSim; uniform vec2 uTexel;\n';
+
+        // Wave equation: each cell accelerates toward the average of its neighbours.
+        // r = height, g = vertical velocity
+        var UPDATE = HEAD +
+          'uniform float uDamping; uniform float uViscosity;\n' +
+          'void main(){\n' +
+          '  vec4 c = texture(uSim, vUv);\n' +
+          '  float avg = 0.25 * (texture(uSim, vUv + vec2(uTexel.x, 0.0)).r + texture(uSim, vUv - vec2(uTexel.x, 0.0)).r +\n' +
+          '                     texture(uSim, vUv + vec2(0.0, uTexel.y)).r + texture(uSim, vUv - vec2(0.0, uTexel.y)).r);\n' +
+          '  c.g += (avg - c.r) * 2.0;\n' +
+          '  c.g *= uDamping;\n' +
+          '  c.r += c.g;\n' +
+          '  c.r += (avg - c.r) * uViscosity;\n' +
+          '  c.r *= 0.998;\n' +              // film slowly levels back out
+          '  outColor = c;\n' +
+          '}';
+
+        // Push the surface along a segment A->B (a capsule), smooth cosine falloff
+        var DROP = HEAD +
+          'uniform vec2 uA; uniform vec2 uB; uniform float uRadius; uniform float uStrength;\n' +
+          'void main(){\n' +
+          '  vec4 c = texture(uSim, vUv);\n' +
+          '  vec2 p = vUv / uTexel;\n' +
+          '  vec2 ab = uB - uA;\n' +
+          '  float t = clamp(dot(p - uA, ab) / max(dot(ab, ab), 1e-4), 0.0, 1.0);\n' +
+          '  float d = length(p - (uA + ab * t));\n' +
+          '  float k = max(0.0, 1.0 - d / uRadius);\n' +
+          '  k = 0.5 - 0.5 * cos(k * 3.14159265);\n' +
+          '  c.r += k * uStrength;\n' +
+          '  outColor = c;\n' +
+          '}';
+
+        // Light the surface like water sitting on glass: specular glints, soft shading on
+        // slopes, and caustics where the curved surface focuses light.
+        var RENDER = HEAD +
+          'uniform float uSpec; uniform float uLight; uniform float uShadow; uniform float uCaustic;\n' +
+          'uniform vec3 uTint; uniform vec3 uShadowTint; uniform float uSlope;\n' +
+          'void main(){\n' +
+          '  float h  = texture(uSim, vUv).r;\n' +
+          '  float hL = texture(uSim, vUv - vec2(uTexel.x, 0.0)).r;\n' +
+          '  float hR = texture(uSim, vUv + vec2(uTexel.x, 0.0)).r;\n' +
+          '  float hD = texture(uSim, vUv - vec2(0.0, uTexel.y)).r;\n' +
+          '  float hU = texture(uSim, vUv + vec2(0.0, uTexel.y)).r;\n' +
+          '  vec3 n = normalize(vec3((hL - hR) * uSlope, (hD - hU) * uSlope, 1.0));\n' +
+          '  vec3 L = normalize(vec3(-0.45, 0.55, 1.0));\n' +       // light from the top-left
+          '  vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));\n' +
+          '  float flatSpec = pow(H.z, 90.0);\n' +
+          '  float spec = max(pow(max(dot(n, H), 0.0), 90.0) - flatSpec, 0.0);\n' +
+          '  float shade = dot(n, L) - L.z;\n' +                    // 0 on a flat film
+          '  float caustic = max(-(hL + hR + hU + hD - 4.0 * h) * uSlope * 2.0, 0.0);\n' +
+          '  float light = clamp(spec * uSpec + max(shade, 0.0) * uLight + caustic * uCaustic, 0.0, 1.0);\n' +
+          '  float dark  = clamp(max(-shade, 0.0) * uShadow, 0.0, 0.3);\n' +
+          '  vec3 col = mix(vec3(1.0), uTint, clamp(0.35 + caustic, 0.0, 0.8));\n' +
+          '  outColor = vec4(col * light + uShadowTint * dark, clamp(light + dark, 0.0, 1.0));\n' +  // premultiplied
+          '}';
+
+        // Displacement map for refracting the page: how far (in CSS px) each spot of the page
+        // appears shifted by the slope of the water above it. R = x shift, G = y shift, 0.5 = none.
+        var MAP = HEAD +
+          'uniform float uSlope; uniform float uRefraction; uniform float uMaxShift;\n' +
+          'uniform vec2 uMapPx; uniform vec2 uSimPx; uniform float uViewH; uniform float uGap;\n' +
+          'void main(){\n' +
+          '  vec2 css = vec2(vUv.x, 1.0 - vUv.y) * uMapPx;\n' +          // CSS px from the viewport's top-left
+          '  vec2 uv = vec2(css.x, uViewH - css.y) / uSimPx;\n' +       // simulation texture coords (y up)
+          '  vec2 g = uTexel * uGap;\n' +                                 // measure slope over a wider span: smoother
+          '  float hL = texture(uSim, uv - vec2(g.x, 0.0)).r;\n' +
+          '  float hR = texture(uSim, uv + vec2(g.x, 0.0)).r;\n' +
+          '  float hD = texture(uSim, uv - vec2(0.0, g.y)).r;\n' +
+          '  float hU = texture(uSim, uv + vec2(0.0, g.y)).r;\n' +
+          '  vec2 shift = vec2(hR - hL, hD - hU) * (uSlope / uGap) * uRefraction;\n' +   // y points down the screen
+          '  shift = uMaxShift * tanh(shift / uMaxShift);\n' +          // ease into the limit
+          '  outColor = vec4(0.5 + shift / (2.0 * uMaxShift), 0.5, 1.0);\n' +
+          '}';
+
+
+        function compile(type, src) {
+          var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+          if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+          return s;
+        }
+        function program(fsSrc) {
+          var p = gl.createProgram();
+          gl.attachShader(p, compile(gl.VERTEX_SHADER, VERT));
+          gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fsSrc));
+          gl.bindAttribLocation(p, 0, 'aPos');
+          gl.linkProgram(p);
+          if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+          var u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+          for (var i = 0; i < n; i++) { var name = gl.getActiveUniform(p, i).name; u[name] = gl.getUniformLocation(p, name); }
+          return { p: p, u: u };
+        }
+
+        var progUpdate, progDrop, progRender, progMap;
+        try { progUpdate = program(UPDATE); progDrop = program(DROP); progRender = program(RENDER); progMap = program(MAP); }
+        catch (err) { return null; }
+
+        // one triangle that covers the whole viewport
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+        gl.disable(gl.BLEND);
+
+        function makeTarget(w, h, float) {
+          var tex = gl.createTexture();
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          if (float) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+          else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          var fb = gl.createFramebuffer();
+          gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+          gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+          gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+          return { tex: tex, fb: fb };
+        }
+        function freeTarget(t) { if (t) { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); } }
+
+        // some drivers expose the extension but still can't render to float textures
+        var probe = makeTarget(4, 4, true);
+        var complete = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+        freeTarget(probe);
+        if (!complete) return null;
+
+        var simW = 0, simH = 0, cssH = 0, targets = [], cur = 0;
+        var mapTarget = null, mapW = 0, mapH = 0, mapBuf = null;
+
+        // run a shader over the simulation, reading from current and writing to the other buffer
+        function simPass(prog, setUniforms) {
+          var src = targets[cur], dst = targets[1 - cur];
+          gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fb);
+          gl.viewport(0, 0, simW, simH);
+          gl.useProgram(prog.p);
+          gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src.tex);
+          gl.uniform1i(prog.u.uSim, 0);
+          gl.uniform2f(prog.u.uTexel, 1 / simW, 1 / simH);
+          setUniforms(prog.u);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+          cur = 1 - cur;
+        }
+
+        return {
+          kind: 'webgl2',
+          stepsPerSecond: CONFIG.stepsPerSecond,
+          maxSteps: 8,
+          resize: function (w, h) {
+            cssH = h;
+            var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+            canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+            var sw = Math.ceil(w / CONFIG.cellPx), sh = Math.ceil(h / CONFIG.cellPx);
+            if (sw === simW && sh === simH) return;
+            targets.forEach(freeTarget);
+            simW = sw; simH = sh; targets = [makeTarget(sw, sh, true), makeTarget(sw, sh, true)]; cur = 0;
+          },
+          // push the surface along a segment (CSS px, y from the top of the screen)
+          drop: function (d) {
+            simPass(progDrop, function (u) {
+              gl.uniform2f(u.uA, d.ax / CONFIG.cellPx, (cssH - d.ay) / CONFIG.cellPx);
+              gl.uniform2f(u.uB, d.bx / CONFIG.cellPx, (cssH - d.by) / CONFIG.cellPx);
+              gl.uniform1f(u.uRadius, d.r / CONFIG.cellPx); gl.uniform1f(u.uStrength, d.s);
+            });
+          },
+          step: function () {
+            simPass(progUpdate, function (u) { gl.uniform1f(u.uDamping, CONFIG.damping); gl.uniform1f(u.uViscosity, CONFIG.viscosity); });
+          },
+          // draw the lit surface to the screen
+          render: function () {
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            gl.viewport(0, 0, canvas.width, canvas.height);
+            gl.useProgram(progRender.p);
+            gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, targets[cur].tex);
+            var u = progRender.u;
+            gl.uniform1i(u.uSim, 0);
+            gl.uniform2f(u.uTexel, 1 / simW, 1 / simH);
+            gl.uniform1f(u.uSpec, look.spec); gl.uniform1f(u.uLight, look.light);
+            gl.uniform1f(u.uShadow, look.shadow); gl.uniform1f(u.uCaustic, look.caustic);
+            gl.uniform3fv(u.uTint, look.tint); gl.uniform3fv(u.uShadowTint, look.shadowTint);
+            gl.uniform1f(u.uSlope, SLOPE);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+          },
+          clear: function () {
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            gl.viewport(0, 0, canvas.width, canvas.height);
+            gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+          },
+          // render the refraction map on the GPU and read it back; returns the largest shift in map units
+          fillMap: function (img, mw, mh, cell) {
+            if (mw !== mapW || mh !== mapH) {
+              freeTarget(mapTarget); mapTarget = makeTarget(mw, mh, false);
+              mapW = mw; mapH = mh; mapBuf = new Uint8Array(mw * mh * 4);
+            }
+            gl.bindFramebuffer(gl.FRAMEBUFFER, mapTarget.fb);
+            gl.viewport(0, 0, mw, mh);
+            gl.useProgram(progMap.p);
+            gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, targets[cur].tex);
+            var u = progMap.u;
+            gl.uniform1i(u.uSim, 0);
+            gl.uniform2f(u.uTexel, 1 / simW, 1 / simH);
+            gl.uniform1f(u.uSlope, SLOPE); gl.uniform1f(u.uRefraction, CONFIG.refraction);
+            gl.uniform1f(u.uMaxShift, CONFIG.maxShift);
+            gl.uniform2f(u.uMapPx, mw * cell, mh * cell);
+            gl.uniform2f(u.uSimPx, simW * CONFIG.cellPx, simH * CONFIG.cellPx);
+            gl.uniform1f(u.uViewH, cssH);
+            gl.uniform1f(u.uGap, CONFIG.refractSmoothPx / CONFIG.cellPx);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+            gl.readPixels(0, 0, mw, mh, gl.RGBA, gl.UNSIGNED_BYTE, mapBuf);
+            // WebGL rows run bottom-up; images run top-down
+            var data = img.data, row = mw * 4, maxDev = 0;
+            for (var y = 0; y < mh; y++) data.set(mapBuf.subarray((mh - 1 - y) * row, (mh - y) * row), y * row);
+            for (var i = 0; i < data.length; i += 4) {
+              var dx = Math.abs(data[i] - 128), dy = Math.abs(data[i + 1] - 128);
+              if (dx > maxDev) maxDev = dx; if (dy > maxDev) maxDev = dy;
+            }
+            return maxDev;
+          }
+        };
+      }
+
+      // =====================================================================
+      // CPU version (plain 2D canvas): the same physics and lighting on a coarser
+      // grid, for browsers where WebGL is switched off or blocked
+      // =====================================================================
+      function createCpuWater(canvas) {
+        var ctx = canvas.getContext('2d');
+        if (!ctx) return null;
+        var w = 0, h = 0, cell = CONFIG.cpuCellPx, hgt, vel, nxt, img;
+        var damping, viscosity, level, slope, curve, shine, flatSpec;
+        function norm(x, y, z) { var l = Math.sqrt(x * x + y * y + z * z); return [x / l, y / l, z / l]; }
+        var L = norm(-0.45, 0.55, 1.0), H = norm(L[0], L[1], L[2] + 1);
+
+        var api = { kind: 'canvas2d', stepsPerSecond: 0, maxSteps: 4 };
+
+        api.resize = function (cssW, cssH) {
+          // keep the work bounded on very large screens
+          cell = Math.max(CONFIG.cpuCellPx, Math.sqrt(cssW * cssH / 120000));
+          // convert the GPU settings so ripples look and move the same on a k-times coarser grid
+          var k = cell / CONFIG.cellPx;
+          api.stepsPerSecond = CONFIG.stepsPerSecond / k;     // same speed on screen
+          damping = Math.pow(CONFIG.damping, k);              // same fade-out per second
+          viscosity = CONFIG.viscosity / k;                   // same smoothing per second
+          level = Math.pow(0.998, k);
+          slope = SLOPE / k;                                  // same slope for the same shape
+          curve = 2 * SLOPE / (k * k);                        // same curvature (caustics)
+          shine = 90 / k;                                     // broader glints, so they stay smooth on big cells
+          flatSpec = Math.pow(H[2], shine);
+          var nw = Math.ceil(cssW / cell), nh = Math.ceil(cssH / cell);
+          if (nw === w && nh === h) return;
+          w = nw; h = nh; canvas.width = w; canvas.height = h;   // CSS stretches it to fill the screen
+          hgt = new Float32Array(w * h); vel = new Float32Array(w * h); nxt = new Float32Array(w * h);
+          img = ctx.createImageData(w, h);
+        };
+
+        // push the surface along a segment (CSS px), with the same smooth falloff as the GPU
+        api.drop = function (d) {
+          var ax = d.ax / cell, ay = d.ay / cell, bx = d.bx / cell, by = d.by / cell, rad = d.r / cell;
+          var x0 = Math.max(0, Math.floor(Math.min(ax, bx) - rad)), x1 = Math.min(w - 1, Math.ceil(Math.max(ax, bx) + rad));
+          var y0 = Math.max(0, Math.floor(Math.min(ay, by) - rad)), y1 = Math.min(h - 1, Math.ceil(Math.max(ay, by) + rad));
+          var abx = bx - ax, aby = by - ay, len2 = Math.max(abx * abx + aby * aby, 1e-4);
+          for (var y = y0; y <= y1; y++) {
+            for (var x = x0; x <= x1; x++) {
+              var px = x + 0.5, py = y + 0.5;
+              var t = ((px - ax) * abx + (py - ay) * aby) / len2;
+              t = t < 0 ? 0 : t > 1 ? 1 : t;
+              var dx = px - (ax + abx * t), dy = py - (ay + aby * t);
+              var k = 1 - Math.sqrt(dx * dx + dy * dy) / rad;
+              if (k <= 0) continue;
+              hgt[y * w + x] += (0.5 - 0.5 * Math.cos(k * Math.PI)) * d.s;
+            }
+          }
+        };
+
+        api.step = function () {
+          for (var y = 0; y < h; y++) {
+            var row = y * w;
+            for (var x = 0; x < w; x++) {
+              var i = row + x, c = hgt[i];
+              var l = x > 0 ? hgt[i - 1] : c, r = x < w - 1 ? hgt[i + 1] : c;
+              var u = y > 0 ? hgt[i - w] : c, d = y < h - 1 ? hgt[i + w] : c;
+              var avg = 0.25 * (l + r + u + d);
+              var v = (vel[i] + (avg - c) * 2) * damping;
+              var n = c + v;
+              n += (avg - n) * viscosity;
+              vel[i] = v; nxt[i] = n * level;
+            }
+          }
+          var t = hgt; hgt = nxt; nxt = t;
+        };
+
+        api.render = function () {
+          var data = img.data, tint = look.tint, sh = look.shadowTint;
+          for (var y = 0; y < h; y++) {
+            var row = y * w;
+            for (var x = 0; x < w; x++) {
+              var i = row + x, o = i * 4, c = hgt[i];
+              var l = x > 0 ? hgt[i - 1] : c, r = x < w - 1 ? hgt[i + 1] : c;
+              var u = y > 0 ? hgt[i - w] : c, d = y < h - 1 ? hgt[i + w] : c;
+              var gx = (l - r) * slope, gy = (d - u) * slope;    // d is the cell below: y points up, like the GPU
+              var lap = l + r + u + d - 4 * c;
+              if (gx * gx + gy * gy < 1e-6 && -lap * curve < 1e-3) { data[o + 3] = 0; continue; }   // flat: nothing to draw
+              var inv = 1 / Math.sqrt(gx * gx + gy * gy + 1);
+              var nx = gx * inv, ny = gy * inv, nz = inv;
+              var ndh = nx * H[0] + ny * H[1] + nz * H[2];
+              var spec = ndh > 0 ? Math.pow(ndh, shine) - flatSpec : 0;
+              if (spec < 0) spec = 0;
+              var shade = nx * L[0] + ny * L[1] + nz * L[2] - L[2];
+              var caustic = -lap * curve; if (caustic < 0) caustic = 0;
+              var light = spec * look.spec + (shade > 0 ? shade * look.light : 0) + caustic * look.caustic;
+              if (light > 1) light = 1;
+              var dark = shade < 0 ? -shade * look.shadow : 0; if (dark > 0.3) dark = 0.3;
+              var a = light + dark; if (a > 1) a = 1;
+              if (a < 0.004) { data[o + 3] = 0; continue; }
+              var tt = 0.35 + caustic; if (tt > 0.8) tt = 0.8;
+              // same premultiplied colour as the GPU version, un-premultiplied for ImageData
+              data[o]     = (((1 - tt) + tint[0] * tt) * light + sh[0] * dark) / a * 255;
+              data[o + 1] = (((1 - tt) + tint[1] * tt) * light + sh[1] * dark) / a * 255;
+              data[o + 2] = (((1 - tt) + tint[2] * tt) * light + sh[2] * dark) / a * 255;
+              data[o + 3] = a * 255;
+            }
+          }
+          ctx.putImageData(img, 0, 0);
+        };
+
+        api.clear = function () { ctx.clearRect(0, 0, w, h); };
+
+        // height at a point in CSS px, blended smoothly between cells
+        function heightAt(px, py) {
+          var fx = px / cell - 0.5, fy = py / cell - 0.5;
+          fx = fx < 0 ? 0 : fx > w - 1 ? w - 1 : fx;
+          fy = fy < 0 ? 0 : fy > h - 1 ? h - 1 : fy;
+          var x0 = fx | 0, y0 = fy | 0, x1 = Math.min(x0 + 1, w - 1), y1 = Math.min(y0 + 1, h - 1);
+          var tx = fx - x0, ty = fy - y0;
+          var top = hgt[y0 * w + x0] + (hgt[y0 * w + x1] - hgt[y0 * w + x0]) * tx;
+          var bot = hgt[y1 * w + x0] + (hgt[y1 * w + x1] - hgt[y1 * w + x0]) * tx;
+          return top + (bot - top) * ty;
+        }
+
+        // build the refraction map from the height field, the same way the GPU's map shader does;
+        // returns the largest shift in map units
+        api.fillMap = function (map, mw, mh, mcell) {
+          var data = map.data, max = CONFIG.maxShift, toByte = 255 / (2 * max), maxDev = 0;
+          var gap = CONFIG.refractSmoothPx;
+          var k = SLOPE * CONFIG.cellPx / gap * CONFIG.refraction;     // slope measured over +/- gap, like the GPU
+          for (var my = 0; my < mh; my++) {
+            var py = (my + 0.5) * mcell;
+            for (var mx = 0; mx < mw; mx++) {
+              var px = (mx + 0.5) * mcell;
+              var sx = (heightAt(px + gap, py) - heightAt(px - gap, py)) * k;
+              var sy = (heightAt(px, py + gap) - heightAt(px, py - gap)) * k;   // y points down the screen
+              sx = max * Math.tanh(sx / max) * toByte; sy = max * Math.tanh(sy / max) * toByte;
+              var o = (my * mw + mx) * 4;
+              data[o] = 128 + sx; data[o + 1] = 128 + sy; data[o + 2] = 128; data[o + 3] = 255;
+              sx = Math.abs(sx); sy = Math.abs(sy);
+              if (sx > maxDev) maxDev = sx; if (sy > maxDev) maxDev = sy;
+            }
+          }
+          return maxDev;
+        };
+
+        return api;
+      }
+
+      // ---------- pick a version ----------
+      var water = createGpuWater(canvas);
+      if (!water) {
+        // a canvas that has tried WebGL can't switch to 2D, so start from a fresh one
+        var fresh = canvas.cloneNode(false);
+        canvas.parentNode.replaceChild(fresh, canvas);
+        canvas = fresh;
+        water = createCpuWater(canvas);
+        if (!water) { canvas.remove(); return; }
+      }
+      document.documentElement.setAttribute('data-water', water.kind);   // handy when debugging
+
+      // =====================================================================
+      // Refraction: an SVG displacement filter on the page content, driven by a
+      // small map of the water's slope. Only switched on while the water moves.
+      // =====================================================================
+      var refract = (function () {
+        var filter = document.getElementById('water-refract');
+        var feImage = document.getElementById('water-map');
+        if (!page || !filter || !feImage || CONFIG.refraction <= 0) return null;
+        filter.querySelector('feDisplacementMap').setAttribute('scale', 2 * CONFIG.maxShift);
+        var mapCanvas = document.createElement('canvas'), mctx = mapCanvas.getContext('2d');
+        var img = null, mapW = 0, mapH = 0, busy = false, wanted = false, on = false, tick = 0;
+
+        function place() {
+          // where the viewport sits in the page's own coordinates
+          var r = page.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight, m = Math.round(vh * 0.15);
+          var x = -r.left, y = -r.top;
+          filter.setAttribute('x', x); filter.setAttribute('y', y - m);
+          filter.setAttribute('width', vw); filter.setAttribute('height', vh + 2 * m);
+          feImage.setAttribute('x', x); feImage.setAttribute('y', y);
+          feImage.setAttribute('width', mapW * CONFIG.mapCellPx); feImage.setAttribute('height', mapH * CONFIG.mapCellPx);
+        }
+        function setOn(v) {
+          if (v === on) return;
+          on = v;
+          page.style.filter = v ? 'url(#water-refract)' : '';
+        }
+        window.addEventListener('scroll', function () { if (on) place(); }, { passive: true });
+
+        return {
+          resize: function (w, h) {
+            mapW = Math.ceil(w / CONFIG.mapCellPx); mapH = Math.ceil(h / CONFIG.mapCellPx);
+            mapCanvas.width = mapW; mapCanvas.height = mapH;
+            img = mctx.createImageData(mapW, mapH);
+          },
+          update: function () {
+            if (on) place();
+            if (busy) return;                      // the previous map is still being decoded
+            if (on && (tick++ & 1)) return;        // refresh the map every other frame; nobody can tell
+            var dev = water.fillMap(img, mapW, mapH, CONFIG.mapCellPx);
+            if (dev < 1) { wanted = false; setOn(false); return; }   // calm: leave the text untouched
+            wanted = true;
+            mctx.putImageData(img, 0, 0);
+            var url = mapCanvas.toDataURL('image/png');
+            busy = true;
+            // decode first so the filter never shows a half-loaded map
+            var pre = new Image(); pre.src = url;
+            var ready = pre.decode ? pre.decode() : Promise.resolve();
+            ready.catch(function () {}).then(function () {
+              busy = false;
+              if (!wanted) return;
+              feImage.setAttribute('href', url);
+              feImage.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', url);   // older Safari
+              place();
+              setOn(true);
+            });
+          },
+          off: function () { wanted = false; setOn(false); }
+        };
+      })();
+
       // ---------- input ----------
-      var drops = [];        // queued pushes: {ax, ay, bx, by, r, s}
+      var drops = [];        // queued pushes, in CSS px: {ax, ay, bx, by, r, s}
       var last = null;
-      function toSim(x, y) { return [x / CONFIG.cellPx, (cssH - y) / CONFIG.cellPx]; }
 
       window.addEventListener('pointermove', function (e) {
-        var p = toSim(e.clientX, e.clientY);
+        var x = e.clientX, y = e.clientY;
         if (last) {
-          var dist = Math.hypot(p[0] - last[0], p[1] - last[1]);
-          if (dist > 0.5) {
+          var dist = Math.hypot(x - last[0], y - last[1]);
+          if (dist > 1) {
             // faster strokes push harder, up to a limit
-            var s = -CONFIG.dragStrength * Math.min(dist, 8);
-            drops.push({ ax: last[0], ay: last[1], bx: p[0], by: p[1], r: CONFIG.dragRadius / CONFIG.cellPx, s: s });
+            var s = -CONFIG.dragStrength * Math.min(dist, 16) / 2;
+            drops.push({ ax: last[0], ay: last[1], bx: x, by: y, r: CONFIG.dragRadius, s: s });
           }
         }
-        last = p;
+        last = [x, y];
         wake();
       }, { passive: true });
 
@@ -669,14 +1004,12 @@
       window.addEventListener('blur', function () { last = null; });
 
       window.addEventListener('pointerdown', function (e) {
-        var p = toSim(e.clientX, e.clientY);
-        drops.push({ ax: p[0], ay: p[1], bx: p[0], by: p[1], r: CONFIG.splashRadius / CONFIG.cellPx, s: CONFIG.splashStrength });
+        drops.push({ ax: e.clientX, ay: e.clientY, bx: e.clientX, by: e.clientY, r: CONFIG.splashRadius, s: CONFIG.splashStrength });
         wake();
       }, { passive: true });
 
       // ---------- loop ----------
       var running = false, lastTime = 0, acc = 0, lastActivity = 0;
-      var stepDt = 1000 / CONFIG.stepsPerSecond;
 
       function wake() {
         lastActivity = performance.now();
@@ -684,45 +1017,30 @@
       }
 
       function frame(now) {
-        // apply pointer input
-        while (drops.length) {
-          var d = drops.shift();
-          simPass(progDrop, function (u) {
-            gl.uniform2f(u.uA, d.ax, d.ay); gl.uniform2f(u.uB, d.bx, d.by);
-            gl.uniform1f(u.uRadius, d.r); gl.uniform1f(u.uStrength, d.s);
-          });
-        }
+        while (drops.length) water.drop(drops.shift());
 
         // advance the wave equation at a fixed rate, whatever the display's refresh rate
-        acc += Math.min(now - lastTime, 100); lastTime = now;
+        var stepDt = 1000 / water.stepsPerSecond;
+        acc += Math.max(0, Math.min(now - lastTime, 100)); lastTime = now;
         var steps = 0;
-        while (acc >= stepDt && steps < 8) {
-          simPass(progUpdate, function (u) { gl.uniform1f(u.uDamping, CONFIG.damping); gl.uniform1f(u.uViscosity, CONFIG.viscosity); });
-          acc -= stepDt; steps++;
-        }
-        if (steps === 8) acc = 0;
+        while (acc >= stepDt && steps < water.maxSteps) { water.step(); acc -= stepDt; steps++; }
+        if (steps === water.maxSteps) acc = 0;
 
-        // draw the lit surface to the screen
-        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-        gl.viewport(0, 0, canvas.width, canvas.height);
         if (now - lastActivity > CONFIG.sleepAfterMs) {
-          gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+          water.clear();
+          if (refract) refract.off();
           running = false;
           return;
         }
-        gl.useProgram(progRender.p);
-        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, targets[cur].tex);
-        var u = progRender.u;
-        gl.uniform1i(u.uSim, 0);
-        gl.uniform2f(u.uTexel, 1 / simW, 1 / simH);
-        gl.uniform1f(u.uSpec, look.spec); gl.uniform1f(u.uLight, look.light);
-        gl.uniform1f(u.uShadow, look.shadow); gl.uniform1f(u.uCaustic, look.caustic);
-        gl.uniform3fv(u.uTint, look.tint); gl.uniform3fv(u.uShadowTint, look.shadowTint);
-        gl.uniform1f(u.uSlope, 60.0);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        water.render();
+        if (refract) refract.update();
         requestAnimationFrame(frame);
       }
 
+      function resize() {
+        water.resize(window.innerWidth, window.innerHeight);
+        if (refract) refract.resize(window.innerWidth, window.innerHeight);
+      }
       window.addEventListener('resize', resize);
       window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', readTheme);
       readTheme(); resize();
