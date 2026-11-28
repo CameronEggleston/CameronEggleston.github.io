@@ -22,9 +22,8 @@
       --accent: #5eead4;          /* teal */
       --accent-2: #818cf8;        /* indigo */
       --accent-ink: #042f2e;
-      --star: rgba(226, 232, 240, 0.55);
-      --star-near: rgba(94, 234, 212, 0.55);
-      --wave-opacity: .22;
+      --point: rgba(94, 234, 212, 0.30);     /* data points: teal */
+      --point-2: rgba(129, 140, 248, 0.30);  /* data points: indigo */
       --radius: 16px;
       --max: 1080px;
       --font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -43,9 +42,8 @@
         --accent: #0f766e;
         --accent-2: #4f46e5;
         --accent-ink: #ffffff;
-        --star: rgba(15, 23, 42, 0.18);
-        --star-near: rgba(15, 118, 110, 0.28);
-        --wave-opacity: .16;
+        --point: rgba(15, 118, 110, 0.32);
+        --point-2: rgba(79, 70, 229, 0.30);
       }
     }
 
@@ -78,32 +76,29 @@
       position: absolute; left: 0; right: 0; top: 0; height: 300vh;
       will-change: transform;
     }
-    /* far stars: tiny, dense, slow */
-    .stars-far {
+    /* faint data points (the "measurements"): far layer small, dense and slow */
+    .points-far {
       background-image:
-        radial-gradient(1px 1px at 20px 30px, var(--star), transparent 60%),
-        radial-gradient(1px 1px at 90px 120px, var(--star), transparent 60%),
-        radial-gradient(1px 1px at 160px 60px, var(--star), transparent 60%),
-        radial-gradient(1px 1px at 50px 170px, var(--star), transparent 60%),
-        radial-gradient(1px 1px at 130px 190px, var(--star), transparent 60%);
-      background-size: 200px 200px;
-      opacity: .8;
+        radial-gradient(1.5px 1.5px at 23px 41px, var(--point), transparent 70%),
+        radial-gradient(1.5px 1.5px at 131px 17px, var(--point-2), transparent 70%),
+        radial-gradient(1.5px 1.5px at 197px 112px, var(--point), transparent 70%),
+        radial-gradient(1.5px 1.5px at 74px 158px, var(--point-2), transparent 70%),
+        radial-gradient(1.5px 1.5px at 162px 203px, var(--point), transparent 70%),
+        radial-gradient(1.5px 1.5px at 9px 219px, var(--point-2), transparent 70%);
+      background-size: 230px 230px;
+      opacity: .7;
     }
-    /* near stars: bigger, sparser, faster */
-    .stars-near {
+    /* near layer: bigger, sparser, faster */
+    .points-near {
       background-image:
-        radial-gradient(1.6px 1.6px at 40px 80px, var(--star-near), transparent 60%),
-        radial-gradient(2px 2px at 260px 210px, var(--star), transparent 60%),
-        radial-gradient(1.4px 1.4px at 180px 330px, var(--star-near), transparent 60%),
-        radial-gradient(1.8px 1.8px at 340px 40px, var(--star), transparent 60%);
-      background-size: 380px 380px;
+        radial-gradient(2.4px 2.4px at 57px 88px, var(--point), transparent 70%),
+        radial-gradient(2px 2px at 289px 31px, var(--point-2), transparent 70%),
+        radial-gradient(2.2px 2.2px at 362px 247px, var(--point), transparent 70%),
+        radial-gradient(2px 2px at 141px 331px, var(--point-2), transparent 70%),
+        radial-gradient(2.4px 2.4px at 236px 189px, var(--point-2), transparent 70%),
+        radial-gradient(2px 2px at 18px 379px, var(--point), transparent 70%);
+      background-size: 410px 410px;
     }
-    /* interference waves: a nod to the physics */
-    .waves { height: 160vh; opacity: var(--wave-opacity); }
-    .waves svg { width: 100%; height: 100%; display: block; }
-    .waves path { fill: none; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
-    .waves .w1 { stroke: var(--accent); }
-    .waves .w2 { stroke: var(--accent-2); }
 
     /* ---------- Nav ---------- */
     .nav {
@@ -308,19 +303,8 @@
 
   <!-- Fixed parallax backdrop: each layer scrolls at its own speed (data-speed) -->
   <div class="bg" aria-hidden="true">
-    <div class="bg-layer stars-far" data-speed="0.05"></div>
-    <div class="bg-layer waves" data-speed="0.18">
-      <svg viewBox="0 0 1200 1200" preserveAspectRatio="none">
-        <path class="w1" d="M0 260 C 150 200, 300 320, 450 260 S 750 200, 900 260 S 1150 320, 1200 290"/>
-        <path class="w1" d="M0 300 C 150 230, 300 370, 450 300 S 750 230, 900 300 S 1150 370, 1200 330"/>
-        <path class="w2" d="M0 340 C 200 400, 400 260, 600 340 S 1000 420, 1200 340"/>
-        <path class="w2" d="M0 380 C 200 450, 400 300, 600 380 S 1000 460, 1200 380"/>
-        <path class="w1" d="M0 760 C 200 700, 400 820, 600 760 S 1000 700, 1200 760"/>
-        <path class="w2" d="M0 800 C 150 860, 300 740, 450 800 S 750 860, 900 800 S 1150 740, 1200 780"/>
-        <path class="w1" d="M0 840 C 200 780, 400 900, 600 840 S 1000 780, 1200 840"/>
-      </svg>
-    </div>
-    <div class="bg-layer stars-near" data-speed="0.12"></div>
+    <div class="bg-layer points-far" data-speed="0.05"></div>
+    <div class="bg-layer points-near" data-speed="0.12"></div>
   </div>
 
   <nav class="nav" aria-label="Main">
