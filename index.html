@@ -45,7 +45,7 @@
         --accent-ink: #ffffff;
         --point: rgba(15, 118, 110, 0.32);
         --point-2: rgba(79, 70, 229, 0.30);
-        --data-opacity: .45;
+        ---opacity: .45;
       }
     }
 
@@ -78,7 +78,7 @@
       position: absolute; left: 0; right: 0; top: 0; height: 300vh;
       will-change: transform;
     }
-    /* faint data points (the "measurements"): far layer small, dense and slow */
+    /* faint  points (the "measurements"): far layer small, dense and slow */
     .points-far {
       background-image:
         radial-gradient(1.5px 1.5px at 23px 41px, var(--point), transparent 70%),
@@ -344,7 +344,7 @@
       </svg>
       <div class="wrap hero-content">
         <span class="eyebrow"><span class="dot" aria-hidden="true"></span>Open to data &amp; research roles</span>
-        <h1>Cameron Eggleston<br><span class="grad"> × Data × ML</span></h1>
+        <h1>Cameron Eggleston<br><span class="grad">Physics × Data × ML</span></h1>
         <p class="lede"> Published physics graduate with research experience in materials testing, data analysis, and machine learning. I turn messy measurements into clear, dependable answers.</p>
         <div class="cta">
           <a class="btn btn-primary" href="#projects">See my work →</a>
@@ -371,7 +371,7 @@
             <div class="stat" role="listitem"><span class="num">4.1×</span><span class="lbl">churn rate in the model's riskiest 10%</span></div>
           </div>
           <div class="project-body">
-            <p>I built a resumable, rate-limited data pipeline over Riot Games' public API and followed <strong>75,000 ranked players across 4 regions</strong> for 60 days, then trained models to predict who would stop playing.</p>
+            <p>I constructed a dataset using Riot Games' public API and followed <strong>75,000 ranked players across 4 regions</strong> for 60 days, then trained models to predict who would stop playing.</p>
             <p class="finding"><strong>Key finding:</strong> fading activity, not losing streaks, predicts quitting. Players who'd gone 2.6+ days without a game churned at <strong>15.3%</strong>, against <strong>1.1%</strong> for players active in the final 9 hours.</p>
             <ul class="tags" aria-label="Tools used">
               <li>Python</li><li>pandas</li><li>scikit-learn</li><li>SQLite</li><li>REST APIs</li><li>Jupyter</li>
@@ -380,6 +380,21 @@
               <!-- EDIT: point these at your project page and code repository -->
               <a href="projects/lol-churn.html">Read the case study →</a>
               <a href="https://github.com/CameronEggleston/lol-churn">View the code →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="wrap">
+        <p class="kicker">Featured publication</p>
+        <h2>Modeling Permittivity Measurements of Thin Film Materials Versus Film Thickness</h2>
+        <div class="card project reveal">
+          <div class="project-body">
+            <p>Measured permittivity values of thin film polymeric samples were substantially less for thin samples, but asymptotically approached bulk values above ∼500μm. For ∼25μm samples the observed permittivity values were as much as 50% less than for bulk measurements. This behavior has been studied for four common homogeneous polymeric materials for sample thickness in the range of ∼10μm to >3000μm. To quantify these observations, an empirical single-parameter model was developed to correct measured permittivity of thin samples based on an effective stray capacitance in series with the samples to compensate for effects attributed to instrumentation.</p>
+              <li>Python</li><li>pandas</li><li>LabView&trade;</li><li>Labaratory Procedures</li><li>Research Writing</li><li>Data Analysis</li>
+            </ul>
+            <div class="links">
+              <!-- EDIT: point these at your project page and code repository -->
+              <a href="https://ieeexplore.ieee.org/document/10907660">Read it here →</a>
             </div>
           </div>
         </div>
@@ -394,12 +409,15 @@
         <div class="timeline">
           <!-- EDIT: fill in your real research. Copy this <article> block for each position. -->
           <article class="card entry reveal">
-            <div class="meta">[Start] – [End] · [University / Lab name]</div>
-            <h3>[Research Assistant], Experimental Materials Characterization</h3>
+            <div class="meta">Sept 2022-May 2024 · Utah State University Material Physics Group</div>
+            <h3>Research Assistant</h3>
             <ul>
-              <li>[What you measured and with which techniques or instruments]</li>
-              <li>[How you analysed the data: software, methods, scale]</li>
-              <li>[A result: a finding, a poster, a paper, a process you improved]</li>
+              <li>Took constant voltage conductivity measurements using high-resolution equipment</li>
+              <li>Taken measurements using LabView&trade; programs</li>
+              <li>Collected data and performed analysis for permittivity of thin film spacecraft
+materials from 100HZ-15MHZ</li>
+              <li>Improved upon and automated previous data analysis and advanced
+experimental techniques</li>
             </ul>
           </article>
         </div>
