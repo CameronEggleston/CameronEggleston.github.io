@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ page.title | default: site.title }}</title>
+  <title>Cameron Eggleston | Physics, Data &amp; Machine Learning</title>
   <meta name="description" content="Cameron Eggleston: physics graduate with research experience in experimental materials characterization, data analysis, and machine learning.">
   <meta property="og:title" content="Cameron Eggleston | Physics, Data & Machine Learning">
   <meta property="og:description" content="Physics graduate turning experimental and real-world data into decisions.">
@@ -345,7 +345,7 @@
             <div class="links">
               <!-- EDIT: point these at your project page and code repository -->
               <a href="projects/lol-churn.html">Read the case study →</a>
-              <a href="https://github.com/YOUR-USERNAME/lol-churn">View the code →</a>
+              <a href="https://github.com/CameronEggleston/lol-churn">View the code →</a>
             </div>
           </div>
         </div>
@@ -422,10 +422,12 @@
   </main>
 
   <footer>
-    <div class="wrap">© {{ site.time | date: "%Y" }} Cameron Eggleston · Built with GitHub Pages</div>
+    <div class="wrap">© <span id="year">2026</span> Cameron Eggleston · Built with GitHub Pages</div>
   </footer>
 
   <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+
     (function () {
       var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
