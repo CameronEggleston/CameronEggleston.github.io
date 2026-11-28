@@ -45,7 +45,7 @@
         --accent-ink: #ffffff;
         --point: rgba(15, 118, 110, 0.32);
         --point-2: rgba(79, 70, 229, 0.30);
-        ---opacity: .45;
+        --data-opacity: .45;
       }
     }
 
@@ -216,6 +216,19 @@
     }
     .links { display: flex; flex-wrap: wrap; gap: 20px; font-weight: 600; font-size: 15px; }
 
+    /* ---------- Featured publication ---------- */
+    .publication { margin-top: 96px; }
+    .publication .project { grid-template-columns: minmax(0, 1fr) 280px; align-items: center; gap: 40px; }
+    .pub-plot { width: 100%; height: auto; display: block; overflow: visible; }
+    .pub-plot .pub-axis { fill: none; stroke: color-mix(in srgb, var(--muted) 45%, transparent); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    .pub-plot .pub-bulk { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 5; opacity: .55; }   /* the bulk value it levels off to */
+    .pub-plot .pub-fit { fill: none; stroke: url(#pub-grad); stroke-width: 2.2; stroke-linecap: round; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--accent) 40%, transparent)); }
+    #pub-grad .s1 { stop-color: var(--accent); }
+    #pub-grad .s2 { stop-color: var(--accent-2); }
+    .pub-plot circle { opacity: .7; }
+    .pub-plot .m1 { fill: var(--accent); }
+    .pub-plot .m2 { fill: var(--accent-2); }
+
     /* ---------- Research timeline ---------- */
     .timeline { position: relative; display: grid; gap: 20px; padding-left: 28px; }
     .timeline::before { content: ""; position: absolute; left: 5px; top: 10px; bottom: 10px; width: 2px; background: var(--card-border); }
@@ -272,6 +285,9 @@
       .skills { grid-template-columns: 1fr; }
       .nav ul li.hide-sm { display: none; }
       .hero { padding: 88px 0 72px; min-height: 0; }
+      .publication { margin-top: 72px; }
+      .publication .project { grid-template-columns: 1fr; gap: 20px; }
+      .pub-plot { order: -1; max-width: 320px; }
     }
     @media (max-width: 480px) {
       .stats { grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
@@ -384,12 +400,13 @@
           </div>
         </div>
       </div>
-      <div class="wrap">
+      <div class="wrap publication">
         <p class="kicker">Featured publication</p>
         <h2>Modeling Permittivity Measurements of Thin Film Materials Versus Film Thickness</h2>
         <div class="card project reveal">
           <div class="project-body">
             <p>Measured permittivity values of thin film polymeric samples were substantially less for thin samples, but asymptotically approached bulk values above ∼500μm. For ∼25μm samples the observed permittivity values were as much as 50% less than for bulk measurements. This behavior has been studied for four common homogeneous polymeric materials for sample thickness in the range of ∼10μm to >3000μm. To quantify these observations, an empirical single-parameter model was developed to correct measured permittivity of thin samples based on an effective stray capacitance in series with the samples to compensate for effects attributed to instrumentation.</p>
+            <ul class="tags" aria-label="Tools used">
               <li>Python</li><li>pandas</li><li>LabView&trade;</li><li>Labaratory Procedures</li><li>Research Writing</li><li>Data Analysis</li>
             </ul>
             <div class="links">
@@ -397,6 +414,44 @@
               <a href="https://ieeexplore.ieee.org/document/10907660">Read it here →</a>
             </div>
           </div>
+          <svg class="pub-plot" viewBox="0 0 320 220" aria-hidden="true" focusable="false">
+            <defs><linearGradient id="pub-grad"><stop class="s1" offset="0"/><stop class="s2" offset="1"/></linearGradient></defs>
+            <path class="pub-axis" d="M24,14 L24,202 L312,202"/>
+            <line class="pub-bulk" x1="24" x2="312" y1="32.2" y2="32.2"/>
+            <circle class="m1" cx="29.6" cy="169.4" r="3"/>
+            <circle class="m1" cx="63.6" cy="135.9" r="3"/>
+            <circle class="m1" cx="95.5" cy="114.9" r="3"/>
+            <circle class="m1" cx="137.1" cy="67.8" r="3"/>
+            <circle class="m1" cx="180.4" cy="49.3" r="3"/>
+            <circle class="m1" cx="207.9" cy="39.5" r="3"/>
+            <circle class="m1" cx="239.7" cy="36.3" r="3"/>
+            <circle class="m1" cx="293.8" cy="32.9" r="3"/>
+            <circle class="m2" cx="36.3" cy="162.5" r="3"/>
+            <circle class="m2" cx="64.1" cy="145.6" r="3"/>
+            <circle class="m2" cx="98.5" cy="107.0" r="3"/>
+            <circle class="m2" cx="137.7" cy="72.5" r="3"/>
+            <circle class="m2" cx="181.7" cy="46.1" r="3"/>
+            <circle class="m2" cx="212.5" cy="39.6" r="3"/>
+            <circle class="m2" cx="243.7" cy="35.9" r="3"/>
+            <circle class="m2" cx="284.2" cy="31.8" r="3"/>
+            <circle class="m1" cx="37.4" cy="162.7" r="3"/>
+            <circle class="m1" cx="65.4" cy="142.9" r="3"/>
+            <circle class="m1" cx="105.2" cy="106.7" r="3"/>
+            <circle class="m1" cx="137.6" cy="73.5" r="3"/>
+            <circle class="m1" cx="177.6" cy="54.0" r="3"/>
+            <circle class="m1" cx="209.8" cy="40.6" r="3"/>
+            <circle class="m1" cx="239.6" cy="39.3" r="3"/>
+            <circle class="m1" cx="283.6" cy="30.2" r="3"/>
+            <circle class="m2" cx="27.2" cy="178.1" r="3"/>
+            <circle class="m2" cx="68.1" cy="136.6" r="3"/>
+            <circle class="m2" cx="100.4" cy="110.0" r="3"/>
+            <circle class="m2" cx="130.2" cy="60.7" r="3"/>
+            <circle class="m2" cx="176.5" cy="50.0" r="3"/>
+            <circle class="m2" cx="207.9" cy="39.1" r="3"/>
+            <circle class="m2" cx="241.9" cy="37.4" r="3"/>
+            <circle class="m2" cx="289.8" cy="36.3" r="3"/>
+            <path class="pub-fit" d="M24.0,178.5L28.5,174.4L33.1,170.2L37.6,165.9L42.1,161.4L46.7,156.8L51.2,152.1L55.7,147.4L60.3,142.5L64.8,137.7L69.3,132.8L73.9,128.0L78.4,123.1L82.9,118.4L87.5,113.7L92.0,109.1L96.5,104.6L101.1,100.2L105.6,95.9L110.1,91.8L114.7,87.9L119.2,84.1L123.7,80.5L128.3,77.1L132.8,73.9L137.3,70.8L141.9,67.9L146.4,65.2L150.9,62.7L155.5,60.3L160.0,58.1L164.5,56.0L169.1,54.1L173.6,52.3L178.1,50.6L182.7,49.1L187.2,47.7L191.7,46.4L196.3,45.2L200.8,44.1L205.3,43.1L209.9,42.1L214.4,41.3L218.9,40.5L223.5,39.8L228.0,39.1L232.5,38.5L237.1,37.9L241.6,37.4L246.1,37.0L250.7,36.6L255.2,36.2L259.7,35.8L264.3,35.5L268.8,35.2L273.3,34.9L277.9,34.7L282.4,34.5L286.9,34.3L291.5,34.1L296.0,33.9"/>
+          </svg>
         </div>
       </div>
     </section>
