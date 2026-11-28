@@ -98,6 +98,8 @@
         radial-gradient(1.8px 1.8px at 340px 40px, var(--star), transparent 60%);
       background-size: 380px 380px;
     }
+    /* mouse ripples (canvas, drawn by JS) */
+    .ripples { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
     /* interference waves: a nod to the physics */
     .waves { height: 160vh; opacity: var(--wave-opacity); }
     .waves svg { width: 100%; height: 100%; display: block; }
@@ -282,6 +284,7 @@
       </svg>
     </div>
     <div class="bg-layer stars-near" data-speed="0.12"></div>
+    <canvas class="ripples"></canvas>
   </div>
 
   <nav class="nav" aria-label="Main">
@@ -437,7 +440,94 @@
         reveals.forEach(function (el) { io.observe(el); });
       }
 
-      if (reduce) return; // no parallax for people who prefer reduced motion
+      if (reduce) return; // no parallax or ripples for people who prefer reduced motion
+
+      // ---------- Mouse ripples ----------
+      (function () {
+        var canvas = document.querySelector('.ripples');
+        var ctx = canvas.getContext('2d');
+        var dpr = 1, w = 0, h = 0;
+        var ripples = [];
+        var glow = { x: 0, y: 0, a: 0 };
+        var lastSpawn = 0, lastX = null, lastY = null;
+        var running = false;
+        var colors = [];
+
+        function readColors() {
+          var cs = getComputedStyle(document.documentElement);
+          colors = [cs.getPropertyValue('--accent').trim(), cs.getPropertyValue('--accent-2').trim()];
+        }
+        function rgba(hex, a) {
+          var n = parseInt(hex.replace('#', ''), 16);
+          return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')';
+        }
+        function resize() {
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+          w = window.innerWidth; h = window.innerHeight;
+          canvas.width = w * dpr; canvas.height = h * dpr;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        function spawn(x, y, max, speed, width, alpha) {
+          ripples.push({ x: x, y: y, r: 0, max: max, speed: speed, width: width, alpha: alpha,
+                         color: colors[ripples.length % 2] });
+          if (ripples.length > 60) ripples.shift();
+          start();
+        }
+        function start() { if (!running) { running = true; requestAnimationFrame(frame); } }
+
+        function frame() {
+          ctx.clearRect(0, 0, w, h);
+
+          // soft spotlight that follows the cursor and fades when it stops
+          if (glow.a > 0.005) {
+            var g = ctx.createRadialGradient(glow.x, glow.y, 0, glow.x, glow.y, 220);
+            g.addColorStop(0, rgba(colors[0], 0.10 * glow.a));
+            g.addColorStop(1, rgba(colors[0], 0));
+            ctx.fillStyle = g;
+            ctx.fillRect(glow.x - 220, glow.y - 220, 440, 440);
+            glow.a *= 0.96;
+          }
+
+          for (var i = ripples.length - 1; i >= 0; i--) {
+            var p = ripples[i];
+            p.r += p.speed * (1 - p.r / p.max * 0.6);   // eases out as it spreads
+            var life = 1 - p.r / p.max;
+            if (life <= 0) { ripples.splice(i, 1); continue; }
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.strokeStyle = rgba(p.color, p.alpha * life * life);
+            ctx.lineWidth = p.width * (0.5 + life);
+            ctx.stroke();
+          }
+
+          if (ripples.length || glow.a > 0.005) requestAnimationFrame(frame);
+          else { running = false; ctx.clearRect(0, 0, w, h); }
+        }
+
+        window.addEventListener('pointermove', function (e) {
+          glow.x = e.clientX; glow.y = e.clientY; glow.a = 1;
+          var now = performance.now();
+          var moved = lastX === null ? 99 : Math.hypot(e.clientX - lastX, e.clientY - lastY);
+          // drop a small ripple every ~50ms / 24px of movement, like a finger dragged through water
+          if (now - lastSpawn > 50 && moved > 24) {
+            spawn(e.clientX, e.clientY, 70, 2.2, 1.2, 0.55);
+            lastSpawn = now; lastX = e.clientX; lastY = e.clientY;
+          }
+          start();
+        }, { passive: true });
+
+        // click / tap: a bigger splash of three concentric rings
+        window.addEventListener('pointerdown', function (e) {
+          var x = e.clientX, y = e.clientY;
+          spawn(x, y, 260, 5, 2, 0.7);
+          setTimeout(function () { spawn(x, y, 200, 4, 1.5, 0.5); }, 120);
+          setTimeout(function () { spawn(x, y, 140, 3, 1.2, 0.4); }, 240);
+        }, { passive: true });
+
+        window.addEventListener('resize', resize);
+        window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', readColors);
+        readColors(); resize();
+      })();
 
       // Parallax: layers move at scrollY * speed (positive = moves up slower than content)
       var layers = document.querySelectorAll('[data-speed]');
