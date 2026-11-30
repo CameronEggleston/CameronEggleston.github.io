@@ -223,7 +223,7 @@
     .links { display: flex; flex-wrap: wrap; gap: 20px; font-weight: 600; font-size: 15px; }
 
     /* ---------- Featured publication ---------- */
-    .publication { margin-top: 96px; }
+    .publication { margin-top: 96px; scroll-margin-top: 88px; }   /* lands just below the sticky nav */
     .publication .project { grid-template-columns: minmax(0, 1fr) 340px; align-items: center; gap: 40px; }
     .pub-chart { position: relative; margin: 0; }
     .pub-plot { width: 100%; height: auto; display: block; overflow: visible; touch-action: pan-y; }
@@ -307,7 +307,7 @@
     html.intro:not(.intro-drawn) .trace-line { opacity: 1; transition: none; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--accent) 60%, transparent)); }
     html.intro:not(.intro-drawn) .trace-dot { opacity: 1; }
     /* data points around the trace; during the draw each stays hidden until the dot passes it */
-    .trace-data circle { opacity: var(--data-opacity); transition: opacity 1000ms ease; }
+    .trace-data circle { opacity: var(--data-opacity); transition: opacity 1600ms ease; }
     .trace-data .p1 { fill: var(--accent); }
     .trace-data .p2 { fill: var(--accent-2); }
     html.intro:not(.intro-drawn) .trace-data circle:not(.on) { opacity: 0; }
@@ -342,7 +342,7 @@
       try {
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
           root.classList.add('intro');
-          // Failsafe so the text can never stay hidden (the intro normally finishes ~4.4 s in, text from ~3.8 s);
+          // Failsafe so the text can never stay hidden (the intro normally finishes ~3.4 s in, text from ~2.8 s);
           // it only counts down while the tab is visible, since rAF is paused in hidden tabs
           var arm = function () { setTimeout(function () { root.classList.add('intro-drawn', 'intro-done'); }, 7000); };
           if (!document.hidden) arm();
@@ -369,7 +369,7 @@
       <a class="brand" href="#top">Cameron Eggleston<span>.</span></a>
       <ul>
         <li class="hide-sm"><a href="#projects">Projects</a></li>
-        <li class="hide-sm"><a href="#research">Research</a></li>
+        <li class="hide-sm"><a href="#publication">Research</a></li>
         <li class="hide-sm"><a href="#skills">Skills</a></li>
         <li><a class="btn btn-ghost" href="Resume.pdf">Resume</a></li>
       </ul>
@@ -433,7 +433,7 @@
           </div>
         </div>
       </div>
-      <div class="wrap publication">
+      <div class="wrap publication" id="publication">
         <p class="kicker">Featured publication</p>
         <h2>Modeling Permittivity Measurements of Thin Film Materials Versus Film Thickness</h2>
         <div class="card project reveal">
@@ -551,7 +551,7 @@
     <!-- ================= RESEARCH ================= -->
     <section id="research">
       <div class="wrap">
-        <p class="kicker">Research experience</p>
+        <p class="kicker">Job experience</p>
         <h2>From the lab bench to the dataset</h2>
         <div class="timeline">
           <!-- EDIT: fill in your real research. Copy this <article> block for each position. -->
@@ -869,9 +869,10 @@ experimental techniques</li>
   </script>
   <script id="hero-intro">
     (function () {
-      var DATA_SPREAD = 600;   // ms over which the data points start fading in, each at its own moment (each fade takes 1 s)
+      var DATA_SPREAD = 800;   // ms over which the data points start fading in, each at its own moment and speed
       var DATA_LEAD = 1300;    // ms from the data starting to appear to the line starting
-      var TEXT_DELAY = 1000;   // ms between the line finishing and the hero text fading in
+      var LINE_DUR = 1000;     // ms the line takes to draw across the hero
+      var TEXT_DELAY = 500;    // ms between the line finishing and the hero text fading in
       var root = document.documentElement;
       var hero = document.querySelector('.hero');
       var svg = hero.querySelector('.trace');
@@ -928,11 +929,16 @@ experimental techniques</li>
         return out.sort(function (a, b) { return a[0] - b[0]; });
       }
 
-      // Bring the measurements in before the line: each point starts fading in at its own moment within `spread` ms
+      // Bring the measurements in before the line. Staggered (spread > 0): each point starts at its own moment
+      // within `spread` ms and fades at its own speed (0.6–2.6 s), so some pop in quickly and others drift in.
+      // Otherwise they just appear.
       function showData(spread) {
         var rand = mulberry32(5);
         data.forEach(function (c) {
-          c.style.transitionDelay = spread ? Math.round(rand() * spread) + 'ms' : '';
+          if (spread) {
+            c.style.transitionDelay = Math.round(rand() * spread) + 'ms';
+            c.style.transitionDuration = Math.round(600 + rand() * 2000) + 'ms';
+          }
           c.classList.add('on');
         });
         dataShown = true;
@@ -992,7 +998,7 @@ experimental techniques</li>
         layout();
         if (!intro) return;
 
-        var t0 = null, dur = 1500;
+        var t0 = null, dur = LINE_DUR;
         function step(now) {
           if (root.classList.contains('intro-drawn')) { finish(); return; }   // the failsafe got there first
           if (t0 === null) {   // first painted frame, not script time (rAF is paused in hidden tabs): data first, then the line
