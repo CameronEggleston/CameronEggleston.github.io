@@ -307,7 +307,7 @@
     html.intro:not(.intro-drawn) .trace-line { opacity: 1; transition: none; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--accent) 60%, transparent)); }
     html.intro:not(.intro-drawn) .trace-dot { opacity: 1; }
     /* data points around the trace; during the draw each stays hidden until the dot passes it */
-    .trace-data circle { opacity: var(--data-opacity); transition: opacity 1000ms ease; }
+    .trace-data circle { opacity: var(--data-opacity); transition: opacity 1600ms ease; }
     .trace-data .p1 { fill: var(--accent); }
     .trace-data .p2 { fill: var(--accent-2); }
     html.intro:not(.intro-drawn) .trace-data circle:not(.on) { opacity: 0; }
@@ -342,7 +342,7 @@
       try {
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
           root.classList.add('intro');
-          // Failsafe so the text can never stay hidden (the intro normally finishes ~4.4 s in, text from ~3.8 s);
+          // Failsafe so the text can never stay hidden (the intro normally finishes ~3.4 s in, text from ~2.8 s);
           // it only counts down while the tab is visible, since rAF is paused in hidden tabs
           var arm = function () { setTimeout(function () { root.classList.add('intro-drawn', 'intro-done'); }, 7000); };
           if (!document.hidden) arm();
@@ -869,9 +869,10 @@ experimental techniques</li>
   </script>
   <script id="hero-intro">
     (function () {
-      var DATA_SPREAD = 600;   // ms over which the data points start fading in, each at its own moment (each fade takes 1 s)
+      var DATA_SPREAD = 800;   // ms over which the data points start fading in, each at its own moment (each fade takes 1.6 s)
       var DATA_LEAD = 1300;    // ms from the data starting to appear to the line starting
-      var TEXT_DELAY = 1000;   // ms between the line finishing and the hero text fading in
+      var LINE_DUR = 1000;     // ms the line takes to draw across the hero
+      var TEXT_DELAY = 500;    // ms between the line finishing and the hero text fading in
       var root = document.documentElement;
       var hero = document.querySelector('.hero');
       var svg = hero.querySelector('.trace');
@@ -992,7 +993,7 @@ experimental techniques</li>
         layout();
         if (!intro) return;
 
-        var t0 = null, dur = 1500;
+        var t0 = null, dur = LINE_DUR;
         function step(now) {
           if (root.classList.contains('intro-drawn')) { finish(); return; }   // the failsafe got there first
           if (t0 === null) {   // first painted frame, not script time (rAF is paused in hidden tabs): data first, then the line
