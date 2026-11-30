@@ -118,8 +118,19 @@
       border-bottom: 1px solid var(--card-border);
     }
     .nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
-    .brand { font-weight: 700; color: var(--text-strong); letter-spacing: -0.01em; }
-    .brand span { color: var(--accent); }
+    .brand { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; font-weight: 700; color: var(--text-strong); letter-spacing: -0.01em; }
+    .brand-mark {   /* same mark as the favicon, in both themes */
+      display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 7px;
+      background: #0f172a; color: #5eead4; font-size: 13px; font-weight: 800; letter-spacing: 0.02em;
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, #5eead4 30%, transparent);
+    }
+    .brand-sep { color: var(--accent); font-weight: 600; margin: 0 2px; }
+    @media (max-width: 420px) {   /* phones: keep the logo clear of the Resume button */
+      .brand { gap: 8px; font-size: 15px; }
+      .brand-mark { width: 28px; height: 28px; font-size: 12px; }
+    }
+    @media (max-width: 370px) { .brand { font-size: 14px; } }
+    @media (max-width: 340px) { .brand-mark { display: none; } }   /* the smallest phones: text only */
     .nav ul { display: flex; gap: 28px; list-style: none; margin: 0; padding: 0; align-items: center; }
     .nav ul a { color: var(--muted); font-size: 15px; font-weight: 500; }
     .nav ul a:hover { color: var(--text-strong); text-decoration: none; }
@@ -374,7 +385,11 @@
 
   <nav class="nav" aria-label="Main">
     <div class="wrap">
-      <a class="brand" href="#top">Cameron Eggleston<span>.</span></a>
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true">CE</span>
+        <span class="sr-only">Cameron Eggleston,</span>
+        <span class="brand-text">Physicist <span class="brand-sep">→</span> Data Analyst</span>
+      </a>
       <ul>
         <li class="hide-sm"><a href="#projects">Projects</a></li>
         <li class="hide-sm"><a href="#publication">Research</a></li>
