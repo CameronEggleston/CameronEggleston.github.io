@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cameron Eggleston | , Data &amp; Machine Learning</title>
+  <title>Cameron Eggleston | Physics, Data &amp; Machine Learning</title>
   <meta name="description" content="Cameron Eggleston: Published physics graduate with research experience in materials testing, data analysis, and machine learning.">
   <meta property="og:title" content="Cameron Eggleston | Physics, Data & Machine Learning">
   <meta property="og:description" content="Physics graduate turning experimental and real-world data into decisions.">
@@ -223,8 +223,17 @@
     .links { display: flex; flex-wrap: wrap; gap: 20px; font-weight: 600; font-size: 15px; }
 
     /* ---------- Featured publication ---------- */
+    .more-project { margin-top: 96px; scroll-margin-top: 88px; }
     .publication { margin-top: 96px; scroll-margin-top: 88px; }   /* lands just below the sticky nav */
     .publication .project { grid-template-columns: minmax(0, 1fr) 340px; align-items: center; gap: 40px; }
+    .pub-venue { margin: -8px 0 24px; font-family: var(--mono); font-size: 13px; color: var(--muted); }
+    .talks { margin-top: 28px; }
+    .talks h3 { margin: 0 0 12px; font-size: 18px; }
+    .talks ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    .talks li { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 16px; font-size: 15px; line-height: 1.5; }
+    .talks .when { font-family: var(--mono); font-size: 13px; color: var(--muted); padding-top: 2px; }
+    .talks cite { font-style: normal; color: var(--text-strong); }
+    @media (max-width: 560px) { .talks li { grid-template-columns: 1fr; gap: 2px; } }
     .pub-chart { position: relative; margin: 0; }
     .pub-plot { width: 100%; height: auto; display: block; overflow: visible; touch-action: pan-y; }
     .pub-plot .pub-grid, .pub-plot .pub-gridx { stroke: var(--card-border); stroke-width: 1; }
@@ -394,7 +403,7 @@
       <div class="wrap hero-content">
         <span class="eyebrow"><span class="dot" aria-hidden="true"></span>Open to data &amp; research roles</span>
         <h1>Cameron Eggleston<br><span class="grad">Physics × Data × ML</span></h1>
-        <p class="lede"> Published physics graduate with research experience in materials testing, data analysis, and machine learning. I turn messy measurements into clear, dependable answers.</p>
+        <p class="lede">Physics graduate (BS, Utah State University, 2025) with a published paper and research experience in materials testing, data analysis and machine learning. I turn messy measurements into clear, dependable answers.</p>
         <div class="cta">
           <a class="btn btn-primary" href="#projects">See my work →</a>
           <a class="btn btn-ghost" href="Resume.pdf">Download resume</a>
@@ -411,7 +420,7 @@
     <!-- ================= PROJECTS ================= -->
     <section id="projects">
       <div class="wrap">
-        <p class="kicker">Featured project</p>
+        <p class="kicker">Featured project · 2026</p>
         <h2>Predicting who quits: player churn in League of Legends</h2>
         <div class="card project reveal">
           <div class="stats" role="list" aria-label="Project results">
@@ -433,14 +442,36 @@
           </div>
         </div>
       </div>
+      <div class="wrap more-project" id="aurora">
+        <p class="kicker">Project · 2025</p>
+        <h2>Automatic aurora detection in all-sky camera images</h2>
+        <div class="card project reveal">
+          <div class="stats" role="list" aria-label="Project results">
+            <div class="stat" role="listitem"><span class="num">95%</span><span class="lbl">LightGBM accuracy on 1,748 test images</span></div>
+            <div class="stat" role="listitem"><span class="num">96%</span><span class="lbl">published benchmark from a far heavier model</span></div>
+            <div class="stat" role="listitem"><span class="num">90%</span><span class="lbl">accuracy with a TensorFlow network</span></div>
+          </div>
+          <div class="project-body">
+            <p>I trained models to sort images from the THEMIS all-sky cameras (the OATH dataset) into <strong>aurora</strong> and <strong>no aurora</strong>. The goal was to come close to a published deep-learning classifier with models that are much cheaper to run, so the method can be used on large archives from Antarctic research stations.</p>
+            <p class="finding"><strong>Result:</strong> a LightGBM model on raw pixels reached <strong>95.2%</strong> accuracy, catching 733 of 778 aurora images with 39 false alarms, within a point of the published 96% benchmark. I presented the work at the USU Student Research Symposium in April 2025.</p>
+            <ul class="tags" aria-label="Tools used">
+              <li>Python</li><li>LightGBM</li><li>TensorFlow</li><li>OpenCV</li><li>NumPy</li><li>image classification</li>
+            </ul>
+            <div class="links">
+              <a href="https://doi.org/10.1029/2018JA025274">The benchmark paper (Clausen &amp; Nickisch, 2018) →</a>
+            </div>
+          </div>
+        </div>
+      </div>
       <div class="wrap publication" id="publication">
         <p class="kicker">Featured publication</p>
         <h2>Modeling Permittivity Measurements of Thin Film Materials Versus Film Thickness</h2>
+        <p class="pub-venue">IEEE CEIDP 2024 · Second of three authors · Invited talk</p>
         <div class="card project reveal">
           <div class="project-body">
             <p>We found that permittivity measurements of four common polymer films read up to 50% low for the thinnest (∼25 µm) samples, approaching bulk values above ∼500 µm, and developed a single-parameter model that corrects for this by treating instrumentation effects as a stray capacitance in series with the sample.</p>
             <ul class="tags" aria-label="Tools used">
-              <li>Python</li><li>pandas</li><li>LabView&trade;</li><li>Labaratory Procedures</li><li>Research Writing</li><li>Data Analysis</li>
+              <li>Python</li><li>pandas</li><li>LabVIEW</li><li>laboratory procedures</li><li>research writing</li><li>data analysis</li>
             </ul>
             <div class="links">
               <!-- EDIT: point these at your project page and code repository -->
@@ -545,6 +576,15 @@
             <script type="application/json" id="pub-data">[{"name":"PTFE","cstray_pF":15.3,"eps_adj":2.27,"area_m2":1.9634954084936207e-05,"xmax":3200,"xstep":500,"rows":[{"t":78,"measured":1.68},{"t":133,"measured":1.91},{"t":262,"measured":1.97},{"t":397,"measured":2.02},{"t":78,"measured":1.68},{"t":133,"measured":1.9},{"t":262,"measured":2.04},{"t":397,"measured":2.19},{"t":134,"measured":1.95},{"t":518,"measured":2.16},{"t":525,"measured":2.17},{"t":825,"measured":2.22},{"t":78,"measured":1.72},{"t":130,"measured":1.91},{"t":133,"measured":1.95},{"t":252,"measured":2.04},{"t":397,"measured":2.13},{"t":518,"measured":2.14},{"t":525,"measured":2.17},{"t":825,"measured":2.21},{"t":1542,"measured":2.13},{"t":3109,"measured":2.22},{"t":130,"measured":1.92},{"t":262,"measured":2.06},{"t":396,"measured":2.15},{"t":518,"measured":2.17},{"t":532,"measured":2.19},{"t":826,"measured":2.25},{"t":1358,"measured":2.29},{"t":1881,"measured":2.27},{"t":2408,"measured":2.28}],"ymax":2.5,"ystep":0.5},{"name":"PEEK","cstray_pF":24.1,"eps_adj":3.29,"area_m2":1.9634954084936207e-05,"xmax":550,"xstep":100,"rows":[{"t":26,"measured":1.79},{"t":50,"measured":2.18},{"t":51,"measured":2.27},{"t":80,"measured":2.46},{"t":83,"measured":2.56},{"t":127,"measured":2.8},{"t":136,"measured":2.81},{"t":251,"measured":3.09},{"t":261,"measured":3.01},{"t":269,"measured":2.96},{"t":280,"measured":2.97},{"t":516,"measured":3.17},{"t":523,"measured":3.21}],"ymax":3.5,"ystep":0.5},{"name":"Kapton","cstray_pF":25.7,"eps_adj":3.24,"area_m2":1.9634954084936207e-05,"xmax":120,"xstep":20,"ymax":3.5,"ystep":0.5,"rows":[{"t":24,"measured":1.76},{"t":22,"measured":1.55},{"t":28,"measured":1.67},{"t":50,"measured":2.19},{"t":53,"measured":2.32},{"t":104,"measured":2.57},{"t":49,"measured":2.51}]}]</script>
           </figure>
         </div>
+        <div class="talks reveal">
+          <h3>Talks</h3>
+          <ul>
+            <li><span class="when">Apr 2025</span><span class="talk"><cite>“Automatic Aurora Detection”</cite> USU Student Research Symposium, Logan, UT</span></li>
+            <li><span class="when">Oct 2024</span><span class="talk"><cite>“Modeling Permittivity Measurements of Thin Film Materials versus Film Thickness”</cite> Invited talk, IEEE CEIDP 2024, Auburn, AL</span></li>
+            <li><span class="when">Oct 2023</span><span class="talk"><cite>“Measuring Permittivity of Thin Film Materials for Spacecraft Charging Applications”</cite> American Physical Society Four Corners Meeting, Logan, UT</span></li>
+            <li><span class="when">Apr 2023</span><span class="talk"><cite>“Permittivity of Thin Film Spacecraft Materials”</cite> USU Student Research Symposium, Logan, UT</span></li>
+          </ul>
+        </div>
       </div>
     </section>
 
@@ -569,11 +609,9 @@
             <h3>Research Assistant</h3>
             <ul>
               <li>Took constant voltage conductivity measurements using high-resolution equipment</li>
-              <li>Taken measurements using LabView&trade; programs</li>
-              <li>Collected data and performed analysis for permittivity of thin film spacecraft
-materials from 100HZ-15MHZ</li>
-              <li>Improved upon and automated previous data analysis and advanced
-experimental techniques</li>
+              <li>Took measurements using LabVIEW programs</li>
+              <li>Collected data and performed analysis for permittivity of thin film spacecraft materials from 100 Hz–15 MHz</li>
+              <li>Automated the process of turning raw measurement data into processed, ready-to-use graphs</li>
             </ul>
           </article>
         </div>
@@ -619,7 +657,7 @@ experimental techniques</li>
       <div class="wrap">
         <p class="kicker">Get in touch</p>
         <h2>Let's work together</h2>
-        <p>I'm looking for roles in data analysis, data science and research. If you have a problem worth measuring, I'd love to hear about it.</p>
+        <p>I'm looking for roles in data analysis, data science and research. I'm based in St. George, Utah, and open to remote work. If you have a problem worth measuring, I'd love to hear about it.</p>
         <div class="cta">
           <a class="btn btn-primary" href="mailto:camerondeggleston@gmail.com">Email me</a>
           <a class="btn btn-ghost" href="https://www.linkedin.com/in/cameron-eggleston-a14136322/">Connect on LinkedIn</a>
