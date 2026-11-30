@@ -223,7 +223,6 @@
     .links { display: flex; flex-wrap: wrap; gap: 20px; font-weight: 600; font-size: 15px; }
 
     /* ---------- Featured publication ---------- */
-    .more-project { margin-top: 96px; scroll-margin-top: 88px; }
     .publication { margin-top: 96px; scroll-margin-top: 88px; }   /* lands just below the sticky nav */
     .publication .project { grid-template-columns: minmax(0, 1fr) 340px; align-items: center; gap: 40px; }
     .pub-venue { margin: -8px 0 24px; font-family: var(--mono); font-size: 13px; color: var(--muted); }
@@ -442,27 +441,6 @@
           </div>
         </div>
       </div>
-      <div class="wrap more-project" id="aurora">
-        <p class="kicker">Project · 2025</p>
-        <h2>Automatic aurora detection in all-sky camera images</h2>
-        <div class="card project reveal">
-          <div class="stats" role="list" aria-label="Project results">
-            <div class="stat" role="listitem"><span class="num">95%</span><span class="lbl">LightGBM accuracy on 1,748 test images</span></div>
-            <div class="stat" role="listitem"><span class="num">96%</span><span class="lbl">published benchmark from a far heavier model</span></div>
-            <div class="stat" role="listitem"><span class="num">90%</span><span class="lbl">accuracy with a TensorFlow network</span></div>
-          </div>
-          <div class="project-body">
-            <p>I trained models to sort images from the THEMIS all-sky cameras (the OATH dataset) into <strong>aurora</strong> and <strong>no aurora</strong>. The goal was to come close to a published deep-learning classifier with models that are much cheaper to run, so the method can be used on large archives from Antarctic research stations.</p>
-            <p class="finding"><strong>Result:</strong> a LightGBM model on raw pixels reached <strong>95.2%</strong> accuracy, catching 733 of 778 aurora images with 39 false alarms, within a point of the published 96% benchmark. I presented the work at the USU Student Research Symposium in April 2025.</p>
-            <ul class="tags" aria-label="Tools used">
-              <li>Python</li><li>LightGBM</li><li>TensorFlow</li><li>OpenCV</li><li>NumPy</li><li>image classification</li>
-            </ul>
-            <div class="links">
-              <a href="https://doi.org/10.1029/2018JA025274">The benchmark paper (Clausen &amp; Nickisch, 2018) →</a>
-            </div>
-          </div>
-        </div>
-      </div>
       <div class="wrap publication" id="publication">
         <p class="kicker">Featured publication</p>
         <h2>Modeling Permittivity Measurements of Thin Film Materials Versus Film Thickness</h2>
@@ -601,6 +579,7 @@
             <ul>
               <li>Adapted and extended the group’s Python machine-learning code (LightGBM, OpenCV) to find cloud- and moon-free observing windows in all-sky airglow images from the Antarctic Gravity Wave Instrument Network (ANGWIN)</li>
               <li>Processed a year of Rothera Station images into gravity-wave measurements: calibrated and unwarped the images, then produced 58 wave power spectra and monthly averages</li>
+              <li>Trained and evaluated the group’s aurora classifiers on all-sky camera images; LightGBM reached 95% accuracy on 1,748 test images, near a published 96% benchmark</li>
               <li>Co-wrote data reports that checked the model’s picks by hand, rejecting 26 windows with documented reasons and correcting 6 where it missed cloud</li>
             </ul>
           </article>
