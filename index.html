@@ -211,7 +211,15 @@
       transition: color .35s ease;
     }
     .nav ul a:hover, .nav ul a:focus-visible { color: transparent; text-decoration: none; }
-    .nav .nav-cta {   /* outlined at rest; on hover the gradient fades in behind it and the text fades to the accent ink */
+    /* and a gradient underline grows out from the centre (it stops short of the trailing letter-spacing) */
+    .nav ul a:not(.nav-cta) { position: relative; }
+    .nav ul a:not(.nav-cta)::after {
+      content: ""; position: absolute; left: 0; right: .14em; bottom: 0; height: 2px; pointer-events: none;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transform: scaleX(0); transition: transform .35s ease;
+    }
+    .nav ul a:not(.nav-cta):hover::after, .nav ul a:not(.nav-cta):focus-visible::after { transform: scaleX(1); }
+    .nav .nav-cta {   /* outlined at rest; on hover the gradient fills it from the left, like the progress line, and the text fades to the accent ink */
       position: relative; isolation: isolate;
       padding: .5rem .9rem; border: 1px solid var(--text-strong); border-radius: 0; color: var(--text-strong);
       background: none; -webkit-background-clip: border-box; background-clip: border-box;
@@ -219,10 +227,11 @@
     }
     .nav .nav-cta::before {
       content: ""; position: absolute; inset: -1px; z-index: -1; pointer-events: none;
-      background: linear-gradient(90deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .35s ease;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transform: scaleX(0); transform-origin: left; transition: transform .45s cubic-bezier(.4, .2, .2, 1);
     }
     .nav .nav-cta:hover, .nav .nav-cta:focus-visible { color: var(--accent-ink); border-color: transparent; }
-    .nav .nav-cta:hover::before, .nav .nav-cta:focus-visible::before { opacity: 1; }
+    .nav .nav-cta:hover::before, .nav .nav-cta:focus-visible::before { transform: scaleX(1); }
 
     /* ---------- Buttons: luminous glass, lit from inside ----------
        --glow is the button's light (an r, g, b triplet): teal for the main actions, silver for the others, indigo for
