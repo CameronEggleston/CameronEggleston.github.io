@@ -288,6 +288,30 @@
     }
     .links { display: flex; flex-wrap: wrap; gap: 20px; font-weight: 600; font-size: 15px; }
 
+    /* ---------- Text links: slide-and-swap ----------
+       On hover the text slides out to the left, an accent-coloured copy (data-replace) slides in from the right, and an
+       underline sweeps in from the left. The copy is CSS-generated and marked decorative ("/ ''"), so screen readers
+       read each link once. The slide needs a hovering pointer and motion allowed; the underline shows for everyone. */
+    a.swap { position: relative; display: inline-block; overflow: hidden; vertical-align: top; }
+    .links a.swap { color: var(--text-strong); }   /* as in the reference: strong text at rest, the accent copy on hover */
+    a.swap:hover { text-decoration: none; }
+    a.swap > span { display: inline-block; transition: transform .3s cubic-bezier(.76, 0, .24, 1); }
+    a.swap::before, a.swap::after { content: ""; position: absolute; left: 0; width: 100%; pointer-events: none; }
+    a.swap::before {   /* underline */
+      height: 2px; bottom: 0; background: var(--accent);
+      transform-origin: 100% 50%; transform: scaleX(0); transition: transform .3s cubic-bezier(.76, 0, .24, 1);
+    }
+    a.swap::after {   /* the accent copy, parked off to the right */
+      content: attr(data-replace); content: attr(data-replace) / "";
+      top: 0; height: 100%; color: var(--accent); white-space: nowrap;
+      transform: translate3d(200%, 0, 0); transition: transform .3s cubic-bezier(.76, 0, .24, 1);
+    }
+    a.swap:hover::before, a.swap:focus-visible::before { transform-origin: 0% 50%; transform: scaleX(1); }
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+      a.swap:hover > span, a.swap:focus-visible > span { transform: translate3d(-200%, 0, 0); }
+      a.swap:hover::after, a.swap:focus-visible::after { transform: translate3d(0, 0, 0); }
+    }
+
     /* ---------- Featured publication ---------- */
     .publication { margin-top: 96px; scroll-margin-top: 88px; }   /* lands just below the sticky nav */
     .pub-cards { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 404px); gap: 24px; align-items: stretch; }
@@ -470,10 +494,10 @@
         <span class="brand-text">Physics × Data × ML</span>
       </a>
       <ul>
-        <li class="hide-sm"><a href="#projects">Projects</a></li>
-        <li class="hide-sm"><a href="#publication">Research</a></li>
-        <li class="hide-sm"><a href="#research">Experience</a></li>
-        <li class="hide-sm"><a href="#skills">Skills</a></li>
+        <li class="hide-sm"><a class="swap" href="#projects" data-replace="Projects"><span>Projects</span></a></li>
+        <li class="hide-sm"><a class="swap" href="#publication" data-replace="Research"><span>Research</span></a></li>
+        <li class="hide-sm"><a class="swap" href="#research" data-replace="Experience"><span>Experience</span></a></li>
+        <li class="hide-sm"><a class="swap" href="#skills" data-replace="Skills"><span>Skills</span></a></li>
         <li><a class="btn btn-ghost" href="Resume.pdf">Resume</a></li>
       </ul>
     </div>
@@ -504,9 +528,9 @@
         </div>
         <div class="socials">
           <!-- EDIT: put your own links here -->
-          <a href="https://github.com/CameronEggleston">GitHub</a>
-          <a href="https://www.linkedin.com/in/cameron-eggleston-a14136322/">LinkedIn</a>
-          <a href="mailto:camerondeggleston@gmail.com">Email</a>
+          <a class="swap" href="https://github.com/CameronEggleston" data-replace="GitHub"><span>GitHub</span></a>
+          <a class="swap" href="https://www.linkedin.com/in/cameron-eggleston-a14136322/" data-replace="LinkedIn"><span>LinkedIn</span></a>
+          <a class="swap" href="mailto:camerondeggleston@gmail.com" data-replace="Email"><span>Email</span></a>
         </div>
       </div>
     </header>
@@ -530,8 +554,8 @@
             </ul>
             <div class="links">
               <!-- EDIT: point these at your project page and code repository -->
-              <a href="https://github.com/CameronEggleston/lol-churn-prediction#readme">Read the case study →</a>
-              <a href="https://github.com/CameronEggleston/lol-churn-prediction/blob/main/LOL_Churn_Project.ipynb">View the code →</a>
+              <a class="swap" href="https://github.com/CameronEggleston/lol-churn-prediction#readme" data-replace="Read the case study →"><span>Read the case study →</span></a>
+              <a class="swap" href="https://github.com/CameronEggleston/lol-churn-prediction/blob/main/LOL_Churn_Project.ipynb" data-replace="View the code →"><span>View the code →</span></a>
             </div>
           </div>
         </div>
@@ -549,7 +573,7 @@
             </ul>
             <div class="links">
               <!-- EDIT: point these at your project page and code repository -->
-              <a href="https://ieeexplore.ieee.org/document/10907660">Read it here →</a>
+              <a class="swap" href="https://ieeexplore.ieee.org/document/10907660" data-replace="Read it here →"><span>Read it here →</span></a>
             </div>
           </div>
         </div>
