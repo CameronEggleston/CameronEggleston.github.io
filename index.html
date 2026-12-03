@@ -148,6 +148,26 @@
       from { -webkit-mask-size: 100% 100%, 0% 100%; mask-size: 100% 100%, 0% 100%; }
       to { -webkit-mask-size: 100% 100%, 100% 100%; mask-size: 100% 100%, 100% 100%; }
     }
+    /* the top-left link's transition back to the top: a circle grows from the click until it covers the screen, the page
+       jumps to the top underneath it, then the circle opens from its middle to reveal the page. --r (set by the script) is
+       the distance from the click to the farthest corner, so it covers any screen. The ring's inner hole is content-box.
+       Based on a ripple page-transition snippet (border-width ripple, pause at full cover, then reveal). */
+    .ripple-wrap { display: none; position: fixed; inset: 0; z-index: 1000; overflow: hidden; pointer-events: none; }
+    .ripple-wrap.go { display: block; }   /* (phase classes: covering, opening; not "reveal", the page's scroll-in class) */
+    .ripple {
+      position: absolute; left: var(--x); top: var(--y); box-sizing: content-box; width: 0; height: 0;
+      border: 0 solid var(--accent-2); border-radius: 50%;
+    }
+    .ripple-wrap.covering .ripple { animation: ripple-cover .6s ease-in forwards; }
+    .ripple-wrap.opening .ripple { animation: ripple-reveal .9s ease-out forwards; }
+    @keyframes ripple-cover {
+      from { border-width: 0; margin: 0; border-color: var(--accent-2); }
+      to { border-width: var(--r); margin: calc(-1 * var(--r)) 0 0 calc(-1 * var(--r)); border-color: var(--accent); }
+    }
+    @keyframes ripple-reveal {
+      from { width: 0; height: 0; border-width: var(--r); margin: calc(-1 * var(--r)) 0 0 calc(-1 * var(--r)); border-color: var(--accent); }
+      to { width: calc(2 * var(--r)); height: calc(2 * var(--r)); border-width: var(--r); margin: calc(-2 * var(--r)) 0 0 calc(-2 * var(--r)); border-color: var(--accent); }
+    }
     .nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
     .brand { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; font-weight: 700; color: var(--text-strong); letter-spacing: -0.01em; }
     .brand-mark {   /* same mark as the favicon, in both themes */
@@ -559,6 +579,7 @@
   </script>
 </head>
 <body>
+  <div class="ripple-wrap" aria-hidden="true"><div class="ripple"></div></div>
 
   <!-- Fixed parallax backdrop: each layer scrolls at its own speed (data-speed) -->
   <div class="bg" aria-hidden="true">
@@ -921,6 +942,35 @@
       addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
       addEventListener('resize', update);
       update();
+    })();
+  </script>
+  <script>
+    // The top-left link: a ripple covers the screen, the page jumps to the top underneath it, and the ripple opens to reveal
+    // it. With reduced motion it just goes to the top. Ctrl/Cmd/Shift-clicks keep the browser's own behaviour.
+    (function () {
+      var link = document.querySelector('.nav .brand'), wrap = document.querySelector('.ripple-wrap');
+      if (!link || !wrap) return;
+      var ripple = wrap.firstElementChild, busy = false;
+      function toTop() {   // instantly: an explicit 'instant' overrides the page's smooth scrolling
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      }
+      link.addEventListener('click', function (e) {
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        if (location.hash !== '#top') history.pushState(null, '', '#top');
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) { toTop(); return; }
+        if (busy) return;
+        busy = true;
+        var x = e.clientX, y = e.clientY;
+        if (!e.detail) { var b = link.getBoundingClientRect(); x = b.left + b.width / 2; y = b.top + b.height / 2; }   // keyboard: from the link
+        var r = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))) + 2;
+        wrap.style.setProperty('--x', x + 'px'); wrap.style.setProperty('--y', y + 'px'); wrap.style.setProperty('--r', r + 'px');
+        wrap.className = 'ripple-wrap go covering';
+      });
+      ripple.addEventListener('animationend', function (e) {
+        if (e.animationName === 'ripple-cover') { toTop(); wrap.className = 'ripple-wrap go opening'; }
+        else { wrap.className = 'ripple-wrap'; busy = false; }
+      });
     })();
   </script>
   <script>
