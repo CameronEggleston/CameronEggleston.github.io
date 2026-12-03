@@ -118,21 +118,16 @@
 
     /* ---------- Nav ---------- */
     .nav { position: sticky; top: 0; z-index: 10; }
-    /* the bar, solid page colour, with the hero's 3.5 deg slant along its bottom: it reaches var(--slant) further down on
-       the left, so as you scroll it reads as the same angled edge as the hero's. Clicks pass through the part below the bar. */
-    .nav::before {
-      content: ""; position: absolute; left: 0; right: 0; top: 0; height: calc(100% + var(--slant)); z-index: -1; pointer-events: none;
-      background: var(--bg);
-      clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--slant)), 0 100%);
-    }
+    /* the bar: solid page colour, with a straight bottom edge */
+    .nav::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--bg); }
     /* reading progress: a hairline along the nav's bottom edge that fills as you scroll down the page. Browsers with
        scroll-driven animations do it in CSS alone (animation-timeline: scroll(root), no script per frame). Elsewhere
        (Firefox today), and with reduced motion (whose rule switches CSS animations off), a small scroll script sets
        --read instead and marks the page with .meter-js, so the two never fight.
        Adapted from CodeFronts' "Article Header with Reading Progress Meter" (MIT licence). */
-    .meter {   /* the strip under the bar; its faint track is the stripe itself */
-      position: absolute; left: 0; right: 0; top: 100%; height: var(--slant); pointer-events: none;
-      background: var(--edge-track);
+    .meter {   /* a straight hairline along the bar's bottom, on a faint track */
+      position: absolute; left: 0; right: 0; bottom: 0; height: 3px; pointer-events: none;
+      background: color-mix(in srgb, var(--accent) 22%, transparent);
     }
     /* the fill: the gradient, masked to the stripe and to the progress so far (mask layer 2's width) */
     .meter-fill, .hero::after {
@@ -140,8 +135,9 @@
       -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
       -webkit-mask-composite: source-in; mask-composite: intersect;
     }
-    .meter-fill {
+    .meter-fill {   /* mask layer 1 covers the whole hairline (no slant); layer 2 is the progress, as on the hero's edge */
       position: absolute; inset: 0; background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000); mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000);
       -webkit-mask-size: 100% 100%, calc(var(--read, 0) * 100%) 100%; mask-size: 100% 100%, calc(var(--read, 0) * 100%) 100%;
     }
     /* the hero's edge line and the meter both follow the whole page's scroll, so the two always show the same progress */
