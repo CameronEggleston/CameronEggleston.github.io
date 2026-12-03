@@ -166,13 +166,26 @@
     @media (max-width: 370px) { .brand { font-size: 14px; } .nav ul .nav-cta { padding: .45rem .65rem; } }   /* (more specific than the Resume rule below) */
     .nav ul { display: flex; gap: 28px; list-style: none; margin: 0; padding: 0; align-items: center; }
     /* nav links and Resume: editorial header style (small uppercase, letter-spaced; an outlined Resume) */
-    .nav ul a { color: var(--muted); font-size: .72rem; font-weight: 660; letter-spacing: .14em; text-transform: uppercase; padding-block: .4rem; transition: color .16s ease; }
-    .nav ul a:hover, .nav ul a:focus-visible { color: var(--accent); text-decoration: none; }
-    .nav .nav-cta {
-      padding: .5rem .9rem; border: 1px solid var(--text-strong); border-radius: 0; color: var(--text-strong);
-      font-weight: 700; white-space: nowrap; transition: background-color .18s ease, color .18s ease;
+    /* hover: the theme's teal-to-indigo gradient sits behind each link's text, clipped to the letters; the text colour
+       fades out to reveal it, so the change animates instead of switching */
+    .nav ul a {
+      color: var(--muted); font-size: .72rem; font-weight: 660; letter-spacing: .14em; text-transform: uppercase; padding-block: .4rem;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text;
+      transition: color .35s ease;
     }
-    .nav .nav-cta:hover, .nav .nav-cta:focus-visible { background: var(--text-strong); color: var(--bg); }
+    .nav ul a:hover, .nav ul a:focus-visible { color: transparent; text-decoration: none; }
+    .nav .nav-cta {   /* outlined at rest; on hover the gradient fades in behind it and the text fades to the accent ink */
+      position: relative; isolation: isolate;
+      padding: .5rem .9rem; border: 1px solid var(--text-strong); border-radius: 0; color: var(--text-strong);
+      background: none; -webkit-background-clip: border-box; background-clip: border-box;
+      font-weight: 700; white-space: nowrap; transition: color .35s ease, border-color .35s ease;
+    }
+    .nav .nav-cta::before {
+      content: ""; position: absolute; inset: -1px; z-index: -1; pointer-events: none;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .35s ease;
+    }
+    .nav .nav-cta:hover, .nav .nav-cta:focus-visible { color: var(--accent-ink); border-color: transparent; }
+    .nav .nav-cta:hover::before, .nav .nav-cta:focus-visible::before { opacity: 1; }
 
     /* ---------- Buttons: luminous glass, lit from inside ----------
        --glow is the button's light (an r, g, b triplet): teal for the main actions, silver for the others, indigo for
