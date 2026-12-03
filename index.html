@@ -116,6 +116,43 @@
       background-size: 410px 437px, 443px 401px, 421px 467px, 457px 419px, 433px 449px, 467px 427px;
     }
 
+    /* ---------- Lower-page backdrop: faint dipole field lines ----------
+       An opaque panel from the hero's bottom edge to the end of the page (the script sets its top),
+       on a teal-to-indigo wash, with four electric-dipole diagrams drawn by the script: field lines
+       (circles through both charges) and equipotentials (the circles around each charge), in the
+       teal-to-indigo gradient, slowly growing outwards. */
+    body { position: relative; }   /* .lower's bottom: 0 is the end of the page */
+    .lower {
+      position: absolute; left: 0; right: 0; bottom: 0; z-index: -1; overflow: hidden; pointer-events: none;
+      background:
+        /* a soft glow behind each field (same spots as .d1 to .d4), on a teal-to-indigo wash */
+        radial-gradient(900px 720px at 14% 380px, color-mix(in srgb, var(--accent) 11%, transparent), transparent 70%),
+        radial-gradient(1000px 820px at 90% 38%, color-mix(in srgb, var(--accent-2) 13%, transparent), transparent 70%),
+        radial-gradient(860px 700px at 12% 66%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%),
+        radial-gradient(940px 760px at 86% 90%, color-mix(in srgb, var(--accent-2) 11%, transparent), transparent 70%),
+        linear-gradient(180deg, color-mix(in srgb, var(--accent) 6%, var(--bg)) 0%, var(--bg) 35%, color-mix(in srgb, var(--accent-2) 8%, var(--bg-deep)) 100%);
+    }
+    .field-defs { position: absolute; width: 0; height: 0; }
+    .field-defs .s1 { stop-color: var(--accent); }
+    .field-defs .s2 { stop-color: var(--accent-2); }
+    .lower circle { vector-effect: non-scaling-stroke; }
+    .lower .q1 { fill: var(--accent); }
+    .lower .q2 { fill: var(--accent-2); }
+    .lower .dipole {
+      --k: 1;
+      position: absolute; left: var(--x); top: var(--y); width: calc(var(--s) * var(--k)); height: calc(var(--s) * var(--k));
+      transform: translate(-50%, -50%) rotate(var(--r)); opacity: .4;
+      will-change: transform;   /* own layer: a redraw repaints only the field, not the page over it */
+      /* each field fades out towards its edge */
+      -webkit-mask-image: radial-gradient(closest-side, #000 0%, rgba(0,0,0,.7) 55%, transparent 100%);
+      mask-image: radial-gradient(closest-side, #000 0%, rgba(0,0,0,.7) 55%, transparent 100%);
+    }
+    .lower .d1 { --x: 14%; --y: 380px; --r: -18deg; --s: 1330px; }
+    .lower .d2 { --x: 90%; --y: 38%;   --r: 24deg;  --s: 1710px; }
+    .lower .d3 { --x: 12%; --y: 66%;   --r: 8deg;   --s: 1140px; }
+    .lower .d4 { --x: 86%; --y: 90%;   --r: -30deg; --s: 1425px; }
+    @media (max-width: 700px) { .lower .dipole { --k: .6; } }
+
     /* ---------- Nav ---------- */
     .nav { position: sticky; top: 0; z-index: 10; }
     /* the bar: solid page colour, with a straight bottom edge */
@@ -604,6 +641,18 @@
     <div class="bg-layer points-near" data-speed="0.12"></div>
   </div>
 
+  <!-- Lower-page backdrop: faint dipole field lines, from the hero's bottom edge to the footer -->
+  <div class="lower" aria-hidden="true">
+    <svg class="field-defs" width="0" height="0" focusable="false">
+      <defs><linearGradient id="field-grad" gradientUnits="userSpaceOnUse" x1="-160" y1="0" x2="160" y2="0"><stop class="s1" offset="0"/><stop class="s2" offset="1"/></linearGradient></defs>
+    </svg>
+    <!-- each field is drawn by the script below, with its charges at (-80, 0) and (80, 0) -->
+    <svg class="dipole d1" viewBox="-760 -760 1520 1520" focusable="false"></svg>
+    <svg class="dipole d2" viewBox="-760 -760 1520 1520" focusable="false"></svg>
+    <svg class="dipole d3" viewBox="-760 -760 1520 1520" focusable="false"></svg>
+    <svg class="dipole d4" viewBox="-760 -760 1520 1520" focusable="false"></svg>
+  </div>
+
   <nav class="nav" aria-label="Main">
     <div class="wrap">
       <a class="brand" href="#top">
@@ -893,6 +942,71 @@
 
   <script>
     document.getElementById('year').textContent = new Date().getFullYear();
+
+    // The lower-page backdrop: starts at the hero's bottom edge (and follows it when the hero changes size),
+    // and draws the dipole fields, whose circles slowly grow outwards
+    (function () {
+      var lower = document.querySelector('.lower'), hero = document.querySelector('.hero');
+      function place() { lower.style.top = (hero.offsetTop + hero.offsetHeight) + 'px'; }
+      place();
+      if ('ResizeObserver' in window) new ResizeObserver(place).observe(hero);
+      else window.addEventListener('resize', place);
+
+      // Charges at (-A, 0) and (A, 0). Every circle below is exact at every moment:
+      //   field line: a circle through both charges, centre (0, ±y), radius sqrt(A² + y²)
+      //   equipotential: centre (±A·coth u, 0), radius A / sinh u  (u = ln of the distance ratio)
+      // Each circle grows into the next one's place every STEP ms, fading in at the charges and out at the edge,
+      // so the motion loops without a jump.
+      var NS = 'http://www.w3.org/2000/svg', A = 80, N = 7, STEP = 12000;
+      function el(parent, name, attrs) {
+        var e = document.createElementNS(NS, name);
+        for (var k in attrs) e.setAttribute(k, attrs[k]);
+        return parent.appendChild(e);
+      }
+      // each field draws its own circles (no shared <use>, so a frame only touches the fields on screen)
+      var fields = [].map.call(lower.querySelectorAll('svg.dipole'), function (svg) {
+        var g = el(svg, 'g', { fill: 'none', stroke: 'url(#field-grad)', 'stroke-width': '1.1' });
+        var linesG = el(g, 'g', { 'class': 'field-lines' }), equiG = el(g, 'g', { 'class': 'equipotentials' });
+        el(svg, 'circle', { 'class': 'q1', cx: -A, r: 3 }); el(svg, 'circle', { 'class': 'q2', cx: A, r: 3 });
+        el(linesG, 'circle', { r: A });   // the circle with the charges at opposite ends; it stays put
+        var f = { svg: svg, lines: [], equis: [], visible: true };
+        for (var i = 0; i < N; i++) {
+          f.lines.push(el(linesG, 'circle', {}), el(linesG, 'circle', {}));
+          f.equis.push(el(equiG, 'circle', {}), el(equiG, 'circle', {}));
+        }
+        return f;
+      });
+      function set(c, cx, cy, r, o) {
+        c.setAttribute('cx', cx.toFixed(2)); c.setAttribute('cy', cy.toFixed(2));
+        c.setAttribute('r', r.toFixed(2)); c.setAttribute('stroke-opacity', o.toFixed(3));
+      }
+      function draw(f, t) {
+        var phase = (t / STEP) % 1;
+        for (var i = 0; i < N; i++) {
+          var p = i + phase, o = Math.min(1, p, N - p);
+          var y = 22 * Math.pow(1.8, p), r = Math.sqrt(A * A + y * y);
+          set(f.lines[2 * i], 0, y, r, o); set(f.lines[2 * i + 1], 0, -y, r, o);
+          var u = 1.9 / Math.pow(1.6, p), cx = A / Math.tanh(u), ru = A / Math.sinh(u);
+          set(f.equis[2 * i], -cx, 0, ru, o); set(f.equis[2 * i + 1], cx, 0, ru, o);
+        }
+      }
+      fields.forEach(function (f) { draw(f, 0); });
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;   // a still picture
+      if ('IntersectionObserver' in window) {
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (e) { fields.forEach(function (f) { if (f.svg === e.target) f.visible = e.isIntersecting; }); });
+        });
+        fields.forEach(function (f) { io.observe(f.svg); });
+      }
+      var last = -1e9;
+      requestAnimationFrame(function tick(t) {
+        if (t - last > 32) {   // ~30 fps is plenty for motion this slow
+          last = t;
+          fields.forEach(function (f) { if (f.visible) draw(f, t); });
+        }
+        requestAnimationFrame(tick);
+      });
+    })();
 
     (function () {
       var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
