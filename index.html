@@ -219,70 +219,58 @@
       transform: scaleX(0); transition: transform .35s ease;
     }
     .nav ul a:not(.nav-cta):hover::after, .nav ul a:not(.nav-cta):focus-visible::after { transform: scaleX(1); }
-    .nav .nav-cta {   /* outlined at rest; on hover the gradient fills it from the left, like the progress line, and the text fades to the accent ink */
+    .nav .nav-cta {   /* outlined at rest, with the other buttons' 10px corners; on hover the gradient fills it from the left, like the progress line, and the text fades to the accent ink */
       position: relative; isolation: isolate;
-      padding: .5rem .9rem; border: 1px solid var(--text-strong); border-radius: 0; color: var(--text-strong);
+      padding: .5rem .9rem; border: 1px solid var(--text-strong); border-radius: 10px; color: var(--text-strong);
       background: none; -webkit-background-clip: border-box; background-clip: border-box;
       font-weight: 700; white-space: nowrap; transition: color .35s ease, border-color .35s ease;
     }
     .nav .nav-cta::before {
       content: ""; position: absolute; inset: -1px; z-index: -1; pointer-events: none;
       background: linear-gradient(90deg, var(--accent), var(--accent-2));
-      transform: scaleX(0); transform-origin: left; transition: transform .45s cubic-bezier(.4, .2, .2, 1);
+      border-radius: inherit;
+      clip-path: inset(0 100% 0 0 round 10px); transition: clip-path .45s cubic-bezier(.4, .2, .2, 1);   /* clipped, not stretched, so the corners stay round */
     }
     .nav .nav-cta:hover, .nav .nav-cta:focus-visible { color: var(--accent-ink); border-color: transparent; }
-    .nav .nav-cta:hover::before, .nav .nav-cta:focus-visible::before { transform: scaleX(1); }
+    .nav .nav-cta:hover::before, .nav .nav-cta:focus-visible::before { clip-path: inset(0 0 0 0 round 10px); }
 
-    /* ---------- Buttons: luminous glass, lit from inside ----------
-       --glow is the button's light (an r, g, b triplet): teal for the main actions, silver for the others, indigo for
-       the chart's arrows. Layers: a radial glow inside, inner and outer glow shadows, a glassy highlight (::before)
-       and a shimmer that sweeps across on hover (::after). The layers sit under the text (isolation + z-index -1). */
     :root {   /* the faint track under the scroll-progress lines (the nav meter and the hero's bottom edge) */
       --edge-track: color-mix(in srgb, var(--accent) 22%, transparent);
     }
-    :root { --glow-primary: 94, 234, 212; --glow-ghost: 180, 195, 210; --glow-nav: 129, 140, 248; }
-    @media (prefers-color-scheme: light) {
-      :root { --glow-primary: 15, 118, 110; --glow-ghost: 100, 116, 139; --glow-nav: 79, 70, 229; }
-    }
+
+    /* ---------- Buttons: tiles, like the GitHub / LinkedIn / Email buttons ----------
+       Main actions (.btn-primary) are filled with the teal-to-indigo gradient. The others (.btn-ghost, and the chart's
+       arrows) use the cards' surface and fade to the gradient on hover (::before, under the text). All lift on hover. */
     .btn, .pub-nav {
-      position: relative; isolation: isolate; overflow: hidden; border: none; cursor: pointer;
-      color: var(--text-strong);
-      background: radial-gradient(120% 160% at 50% 50%, rgba(0, 0, 0, .1) 0%, rgba(var(--glow), .1) 55%, rgba(var(--glow), .32) 100%);
-      box-shadow: inset 0 0 22px 2px rgba(var(--glow), .3), inset 0 0 7px 1px rgba(var(--glow), .55), 0 0 26px 1px rgba(var(--glow), .2);
-      transition: transform .4s cubic-bezier(.2, .8, .2, 1), box-shadow .4s cubic-bezier(.2, .8, .2, 1);
+      position: relative; isolation: isolate; cursor: pointer; border-radius: 10px;
+      border: 1px solid var(--card-border); background: var(--card); color: var(--text);
+      transition: transform .25s ease, box-shadow .25s ease, color .25s ease, border-color .25s ease;
       -webkit-tap-highlight-color: transparent;
     }
-    .btn::before, .pub-nav::before {   /* glassy highlight: light from the top left, shade at the bottom right */
-      content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-      background: linear-gradient(145deg, rgba(255, 255, 255, .22) 0%, transparent 40%, rgba(0, 0, 0, .35) 100%);
-      box-shadow: inset 1px 2px 4px rgba(255, 255, 255, .35);
+    .btn-ghost::before, .pub-nav::before {   /* the gradient, faded in on hover */
+      content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; pointer-events: none;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .25s ease;
     }
-    .btn::after, .pub-nav::after {   /* shimmer, parked off to the left until hovered */
-      content: ""; position: absolute; top: 0; left: -150%; width: 50%; height: 100%; z-index: -1; pointer-events: none;
-      background: linear-gradient(to right, rgba(255, 255, 255, 0), rgba(255, 255, 255, .3) 50%, rgba(255, 255, 255, 0));
-      transform: skewX(-25deg);
+    .btn-primary { border-color: transparent; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: var(--accent-ink); }
+    .btn:hover, .btn:focus-visible, .pub-nav:hover, .pub-nav:focus-visible {
+      text-decoration: none; color: var(--accent-ink); border-color: transparent; transform: translateY(-3px);
+      box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 30%, transparent);
     }
-    .btn:hover, .pub-nav:hover {
-      text-decoration: none; transform: scale(1.05);
-      box-shadow: inset 0 0 28px 4px rgba(var(--glow), .42), inset 0 0 11px 2px rgba(var(--glow), .7), 0 0 42px 6px rgba(var(--glow), .32);
-    }
-    .btn:hover::after, .pub-nav:hover::after { animation: shimmer-sweep .8s ease-out forwards; }
-    @keyframes shimmer-sweep { from { left: -150%; } to { left: 200%; } }
-    .btn:active, .pub-nav:active {
-      transform: scale(.95);
-      box-shadow: inset 0 0 32px 5px rgba(var(--glow), .8), inset 0 0 14px 4px rgba(255, 255, 255, .6), 0 0 28px 4px rgba(var(--glow), .4);
-    }
-    @media (prefers-color-scheme: light) {   /* on a light page: a white glassy top instead of dark shading */
-      .btn, .pub-nav { background: radial-gradient(120% 160% at 50% 50%, rgba(255, 255, 255, .55) 0%, rgba(var(--glow), .08) 55%, rgba(var(--glow), .24) 100%); }
-      .btn::before, .pub-nav::before { background: linear-gradient(145deg, rgba(255, 255, 255, .8) 0%, transparent 45%, rgba(var(--glow), .12) 100%); box-shadow: inset 1px 2px 3px rgba(255, 255, 255, .9); }
-    }
+    .btn-ghost:hover::before, .btn-ghost:focus-visible::before, .pub-nav:hover::before, .pub-nav:focus-visible::before { opacity: 1; }
+    .btn:active, .pub-nav:active { transform: translateY(-1px); box-shadow: 0 3px 8px color-mix(in srgb, var(--accent) 25%, transparent); }
     .btn {
       display: inline-flex; align-items: center; gap: 8px;
-      padding: 12px 22px; border-radius: 999px;
-      font-weight: 600; font-size: 15px;
+      padding: 11px 21px; font-weight: 600; font-size: 15px;
     }
-    .btn-primary { --glow: var(--glow-primary); }
-    .btn-ghost { --glow: var(--glow-ghost); }
+    /* the download icon in "Download resume": its arrow drops out of the bottom and back in from the top */
+    .btn .dl { width: 16px; height: 16px; flex: none; overflow: hidden; }
+    .btn:hover .dl-arrow, .btn:focus-visible .dl-arrow { animation: dl-drop .6s cubic-bezier(.16, 1, .3, 1) forwards; }
+    @keyframes dl-drop {
+      0% { transform: translateY(0); opacity: 1; }
+      40% { transform: translateY(9px); opacity: 0; }
+      41% { transform: translateY(-9px); opacity: 0; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
     /* the arrow in "See my work →" flies off to the right and back in from the left */
     .btn .arrow { display: inline-block; }
     .btn:hover .arrow { animation: arrow-fly .6s cubic-bezier(.16, 1, .3, 1) forwards; }
@@ -473,7 +461,7 @@
     .pub-switch { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0 0 6px; padding-left: 44px; }
     .pub-heading { margin: 0; min-width: 9.5em; text-align: center; font-weight: 600; color: var(--text-strong); }
     .pub-count { margin-left: 6px; font-family: var(--mono); font-size: 12px; font-weight: 400; color: var(--muted); }
-    .pub-nav { --glow: var(--glow-nav); display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; }   /* glowing orbs; see Buttons */
+    .pub-nav { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; }   /* tiles; see Buttons */
     .pub-nav svg { transition: transform .5s cubic-bezier(.16, 1, .3, 1); }
     .pub-prev:hover svg { transform: translateX(-2px); }
     .pub-next:hover svg { transform: translateX(2px); }
@@ -646,7 +634,7 @@
         <p class="lede">Physics graduate (BS, Utah State University, 2025) with a published paper and research experience in materials testing, data analysis and machine learning. I turn messy measurements into clear, dependable answers.</p>
         <div class="cta">
           <a class="btn btn-primary" href="#projects">See my work <span class="arrow" aria-hidden="true">→</span></a>
-          <a class="btn btn-ghost" href="Resume.pdf">Download resume</a>
+          <a class="btn btn-ghost" href="Resume.pdf">Download resume <svg class="dl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="dl-arrow" d="M12 3v11M7 9.5l5 5 5-5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></a>
         </div>
         <div class="socials">
           <!-- EDIT: put your own links here -->
