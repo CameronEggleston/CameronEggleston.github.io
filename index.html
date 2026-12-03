@@ -127,17 +127,17 @@
        Adapted from CodeFronts' "Article Header with Reading Progress Meter" (MIT licence). */
     .meter {   /* a straight hairline along the bar's bottom, on a faint track */
       position: absolute; left: 0; right: 0; bottom: 0; height: 3px; pointer-events: none;
-      background: color-mix(in srgb, var(--accent) 22%, transparent);
+      background: var(--edge-track);
     }
-    /* the fill: the gradient, masked to the stripe and to the progress so far (mask layer 2's width) */
+    /* the fill (the meter and the hero's edge line): the gradient, masked to the progress so far (mask layer 2's width;
+       layer 1 covers the whole line) */
     .meter-fill, .hero::after {
-      -webkit-mask-image: var(--edge-stripe), linear-gradient(#000, #000); mask-image: var(--edge-stripe), linear-gradient(#000, #000);
+      -webkit-mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000); mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000);
       -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
       -webkit-mask-composite: source-in; mask-composite: intersect;
     }
-    .meter-fill {   /* mask layer 1 covers the whole hairline (no slant); layer 2 is the progress, as on the hero's edge */
+    .meter-fill {
       position: absolute; inset: 0; background: linear-gradient(90deg, var(--accent), var(--accent-2));
-      -webkit-mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000); mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000);
       -webkit-mask-size: 100% 100%, calc(var(--read, 0) * 100%) 100%; mask-size: 100% 100%, calc(var(--read, 0) * 100%) 100%;
     }
     /* the hero's edge line and the meter both follow the whole page's scroll, so the two always show the same progress */
@@ -237,12 +237,8 @@
        --glow is the button's light (an r, g, b triplet): teal for the main actions, silver for the others, indigo for
        the chart's arrows. Layers: a radial glow inside, inner and outer glow shadows, a glassy highlight (::before)
        and a shimmer that sweeps across on hover (::after). The layers sit under the text (isolation + z-index -1). */
-    /* the site's 3.5 deg slant (tan 3.5 deg = 0.0612 of the width), and a thin diagonal stripe across a box that tall:
-       used for the hero's edge, the nav's edge and the lines along them */
-    :root {
-      --slant: calc(100vw * 0.0612);
-      --edge-stripe: linear-gradient(to bottom right, transparent calc(50% - 1.7px), #000 calc(50% - 1.2px), #000 calc(50% + 1.2px), transparent calc(50% + 1.7px));
-      --edge-track: linear-gradient(to bottom right, transparent calc(50% - 1.7px), color-mix(in srgb, var(--accent) 22%, transparent) calc(50% - 1.2px), color-mix(in srgb, var(--accent) 22%, transparent) calc(50% + 1.2px), transparent calc(50% + 1.7px));
+    :root {   /* the faint track under the scroll-progress lines (the nav meter and the hero's bottom edge) */
+      --edge-track: color-mix(in srgb, var(--accent) 22%, transparent);
     }
     :root { --glow-primary: 94, 234, 212; --glow-ghost: 180, 195, 210; --glow-nav: 129, 140, 248; }
     @media (prefers-color-scheme: light) {
@@ -299,16 +295,14 @@
 
     /* ---------- Hero ---------- */
     .hero { position: relative; overflow: hidden; padding: 120px 0 104px; min-height: 88vh; display: flex; align-items: center; }
-    /* angled bottom edge, like a skewed header: the hero is a faintly tinted panel cut along a slant that rises to the
-       right at 3.5 deg (tan 3.5 deg = 0.0612 of the width), with a teal-to-indigo line along the edge */
+    /* the hero is a faintly tinted panel with a straight bottom edge and a teal-to-indigo line along it */
     .hero {
-      clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--slant)), 0 100%);
       background:
-        var(--edge-track) bottom / 100% var(--slant) no-repeat,   /* the faint track the edge line fills along */
+        linear-gradient(var(--edge-track), var(--edge-track)) bottom / 100% 3px no-repeat,   /* the faint track the edge line fills along */
         linear-gradient(160deg, color-mix(in srgb, var(--accent) 9%, transparent), color-mix(in srgb, var(--accent-2) 11%, transparent));
     }
     .hero::after {   /* the edge line: fills along the track with the page's scroll, in step with the nav meter (shared mask) */
-      content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--slant); pointer-events: none;
+      content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; pointer-events: none;
       background: linear-gradient(90deg, var(--accent), var(--accent-2));
       -webkit-mask-size: 100% 100%, calc(var(--read, 0) * 100%) 100%; mask-size: 100% 100%, calc(var(--read, 0) * 100%) 100%;
     }
