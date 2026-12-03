@@ -322,8 +322,14 @@
     html.intro:not(.intro-done) .hero::before,
     html.intro:not(.intro-done) .glows { animation: intro-fade 600ms ease-out both; }
     @keyframes intro-fade { from { opacity: 0; } }
-    /* the text waits for the line; faded per child because the parallax script owns .hero-content's own opacity */
-    html.intro:not(.intro-done) .hero-content > * { opacity: 0; transform: translateY(10px); }
+    /* the text comes into focus while the background plays: blurred and transparent as the data points appear,
+       sharp by the time the line finishes (--intro-focus is set from the script's timings). Styled per child
+       because the parallax script owns .hero-content's own opacity. */
+    html.intro:not(.intro-done) .hero-content > * { opacity: 0; filter: blur(16px); }
+    html.intro.intro-text .hero-content > * {
+      opacity: 1; filter: blur(0);
+      transition: opacity 1000ms ease-out, filter var(--intro-focus, 2300ms) cubic-bezier(.2, .6, .3, 1);   /* most of the focus comes early */
+    }
     .trace { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
     .trace-line {
       fill: none; stroke: url(#trace-grad); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
@@ -340,7 +346,9 @@
     .trace-data .p1 { fill: var(--accent); }
     .trace-data .p2 { fill: var(--accent-2); }
     html.intro:not(.intro-drawn) .trace-data circle:not(.on) { opacity: 0; }
-    html.intro-done .hero-content > * { opacity: 1; transform: none; transition: opacity 600ms ease, transform 600ms ease; }
+    /* finished (or the failsafe fired): plain, unfiltered text */
+    html.intro-done .hero-content > *,
+    html.intro.intro-text.intro-done .hero-content > * { opacity: 1; filter: none; transition: opacity 600ms ease, filter 600ms ease; }
 
     /* ---------- Responsive & motion ---------- */
     @media (max-width: 860px) {
@@ -371,7 +379,7 @@
       try {
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
           root.classList.add('intro');
-          // Failsafe so the text can never stay hidden (the intro normally finishes ~3.4 s in, text from ~2.8 s);
+          // Failsafe so the text can never stay hidden (the intro normally finishes ~2.5 s in, the text focusing from the start);
           // it only counts down while the tab is visible, since rAF is paused in hidden tabs
           var arm = function () { setTimeout(function () { root.classList.add('intro-drawn', 'intro-done'); }, 7000); };
           if (!document.hidden) arm();
@@ -923,7 +931,6 @@
       var DATA_SPREAD = 800;   // ms over which the data points start fading in, each at its own moment and speed
       var DATA_LEAD = 1300;    // ms from the data starting to appear to the line starting
       var LINE_DUR = 1000;     // ms the line takes to draw across the hero
-      var TEXT_DELAY = 500;    // ms between the line finishing and the hero text fading in
       var root = document.documentElement;
       var hero = document.querySelector('.hero');
       var svg = hero.querySelector('.trace');
@@ -1007,15 +1014,14 @@
         return { y: a[1] + (b[1] - a[1]) * f, len: cum[i] + (cum[i + 1] - cum[i]) * f };
       }
 
-      // The line is finished: settle it, then fade the text in after textDelay ms (straight away if something went wrong)
-      function finish(textDelay) {
+      // The line is finished (or something went wrong): settle the trace and leave the text plain and sharp
+      function finish() {
         cancelAnimationFrame(frame);
         playing = false;
         line.style.strokeDasharray = '';
         line.style.strokeDashoffset = '';
         showData(0);
-        root.classList.add('intro-drawn');
-        setTimeout(function () { root.classList.add('intro-done'); }, textDelay || 0);
+        root.classList.add('intro-drawn', 'intro-done');
       }
 
       // Size the SVG to the hero and rebuild the path
@@ -1052,8 +1058,10 @@
         var t0 = null, dur = LINE_DUR;
         function step(now) {
           if (root.classList.contains('intro-drawn')) { finish(); return; }   // the failsafe got there first
-          if (t0 === null) {   // first painted frame, not script time (rAF is paused in hidden tabs): data first, then the line
-            showData(DATA_SPREAD);
+          if (t0 === null) {   // first painted frame, not script time (rAF is paused in hidden tabs): data first, then the line;
+            showData(DATA_SPREAD);   // the text starts coming into focus now too, and is sharp as the line finishes
+            root.style.setProperty('--intro-focus', (DATA_LEAD + LINE_DUR) + 'ms');
+            root.classList.add('intro-text');
             t0 = now + DATA_LEAD;
           }
           var p = Math.min(1, Math.max(0, (now - t0) / dur));
@@ -1063,7 +1071,7 @@
           dot.setAttribute('cx', x);
           dot.setAttribute('cy', pt.y);
           if (p < 1) frame = requestAnimationFrame(step);
-          else finish(TEXT_DELAY);
+          else finish();
         }
         frame = requestAnimationFrame(step);
       }
