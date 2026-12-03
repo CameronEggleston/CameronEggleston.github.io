@@ -7,6 +7,13 @@
   <meta name="description" content="Cameron Eggleston: Published physics graduate with research experience in materials testing, data analysis, and machine learning.">
   <meta property="og:title" content="Cameron Eggleston | Physics, Data & Machine Learning">
   <meta property="og:description" content="Physics graduate turning experimental and real-world data into decisions.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://cameroneggleston.github.io/">
+  <meta property="og:image" content="https://cameroneggleston.github.io/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Cameron Eggleston: Physics × Data × ML">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230f172a'/><text x='50%' y='54%' dominant-baseline='middle' text-anchor='middle' font-family='Arial' font-weight='700' font-size='28' fill='%235eead4'>CE</text></svg>">
   <style>
     /* ---------- Theme ---------- */
@@ -263,6 +270,7 @@
     .pub-legend li { display: inline-flex; align-items: center; gap: 6px; }
     .pub-legend .key { width: 9px; height: 9px; border-radius: 50%; }
     .pub-legend .key-measured { background: var(--chart-1); }
+    .pub-note { margin: 6px 0 0; padding-left: 44px; font-size: 12px; color: var(--muted); }
     .pub-legend .key-fit { width: 16px; height: 0; border-radius: 0; border-top: 2px solid var(--chart-2); }
     .pub-tip {
       position: absolute; z-index: 2; pointer-events: none; white-space: nowrap;
@@ -395,6 +403,7 @@
       <ul>
         <li class="hide-sm"><a href="#projects">Projects</a></li>
         <li class="hide-sm"><a href="#publication">Research</a></li>
+        <li class="hide-sm"><a href="#research">Experience</a></li>
         <li class="hide-sm"><a href="#skills">Skills</a></li>
         <li><a class="btn btn-ghost" href="Resume.pdf">Resume</a></li>
       </ul>
@@ -436,7 +445,7 @@
     <!-- ================= PROJECTS ================= -->
     <section id="projects">
       <div class="wrap">
-        <p class="kicker">Featured project · 2026</p>
+        <p class="kicker">Project · 2026</p>
         <h2>Predicting who quits: player churn in League of Legends</h2>
         <div class="card project reveal">
           <div class="stats" role="list" aria-label="Project results">
@@ -445,7 +454,7 @@
             <div class="stat" role="listitem"><span class="num">4.0×</span><span class="lbl">churn rate in the model's riskiest 10%</span></div>
           </div>
           <div class="project-body">
-            <p>I constructed a dataset using Riot Games' public API and followed <strong>74,174 ranked players across 4 regions (15 servers)</strong> for 60 days, then trained models to predict who would stop playing.</p>
+            <p>I constructed a dataset using Riot Games' public API and followed <strong>75,000 ranked players across 4 regions</strong> for 60 days (74,174 after cleaning), then trained models to predict who would stop playing.</p>
             <p class="finding"><strong>Key finding:</strong> churn is about activity, not skill. On its own, the number of days since a player's last game predicts churn almost as well as the full model (ROC AUC <strong>0.793</strong> vs <strong>0.820</strong>), while win rate, KDA and losing streaks barely relate to churn at all.</p>
             <ul class="tags" aria-label="Tools used">
               <li>Python</li><li>pandas</li><li>scikit-learn</li><li>LightGBM</li><li>SQLite</li><li>REST APIs</li><li>Jupyter</li>
@@ -497,6 +506,7 @@
               <li><span class="key key-measured"></span>Measured</li>
               <li><span class="key key-fit"></span>Model fit</li>
             </ul>
+            <p class="pub-note">Showing 3 of the 4 films in the paper.</p>
             <div class="sr-only">
               <table>
                 <caption>PTFE real permittivity by sample thickness, measured, with the stray-capacitance model fit (C<sub>stray</sub> 15.3 pF, ε<sub>adj</sub> 2.27)</caption>
@@ -591,7 +601,7 @@
         <div class="timeline">
           <!-- Newest first. Copy an <article> block for each position. -->
           <article class="card entry reveal">
-            <div class="meta">Nov 2024-Aug 2025 · Utah State University Antarctic Gravity Wave Instrument Network</div>
+            <div class="meta">Nov 2024–Aug 2025 · Utah State University · ANGWIN</div>
             <h3>Research Assistant</h3>
             <ul>
               <li>Adapted and extended the group’s Python machine-learning code (LightGBM, OpenCV) to find cloud- and moon-free observing windows in all-sky airglow images from the Antarctic Gravity Wave Instrument Network (ANGWIN)</li>
@@ -601,11 +611,10 @@
             </ul>
           </article>
           <article class="card entry reveal">
-            <div class="meta">Sept 2022-May 2024 · Utah State University Material Physics Group</div>
+            <div class="meta">Sept 2022–May 2024 · Utah State University · Materials Physics Group</div>
             <h3>Research Assistant</h3>
             <ul>
-              <li>Took constant voltage conductivity measurements using high-resolution equipment</li>
-              <li>Took measurements using LabVIEW programs</li>
+              <li>Took constant voltage conductivity measurements using high-resolution equipment and LabVIEW programs</li>
               <li>Collected data and performed analysis for permittivity of thin film spacecraft materials from 100 Hz–15 MHz</li>
               <li>Automated the process of turning raw measurement data into processed, ready-to-use graphs</li>
             </ul>
@@ -617,7 +626,7 @@
     <!-- ================= SKILLS ================= -->
     <section id="skills">
       <div class="wrap">
-        <p class="kicker">Toolkit</p>
+        <p class="kicker">Skills</p>
         <h2>What I bring</h2>
         <div class="skills">
           <div class="card reveal">
