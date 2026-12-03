@@ -117,30 +117,43 @@
     }
 
     /* ---------- Nav ---------- */
-    .nav {
-      position: sticky; top: 0; z-index: 10;
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+    .nav { position: sticky; top: 0; z-index: 10; }
+    /* the frosted bar, with the hero's 3.5 deg slant along its bottom: it reaches var(--slant) further down on the left.
+       Clicks pass through the part below the bar. */
+    .nav::before {
+      content: ""; position: absolute; left: 0; right: 0; top: 0; height: calc(100% + var(--slant)); z-index: -1; pointer-events: none;
       background: color-mix(in srgb, var(--bg) 72%, transparent);
-      border-bottom: 1px solid var(--card-border);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--slant)), 0 100%);
     }
     /* reading progress: a hairline along the nav's bottom edge that fills as you scroll down the page. Browsers with
        scroll-driven animations do it in CSS alone (animation-timeline: scroll(root), no script per frame). Elsewhere
        (Firefox today), and with reduced motion (whose rule switches CSS animations off), a small scroll script sets
        --read instead and marks the page with .meter-js, so the two never fight.
        Adapted from CodeFronts' "Article Header with Reading Progress Meter" (MIT licence). */
-    .meter {
-      position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; overflow: hidden; pointer-events: none;
-      background: color-mix(in srgb, var(--accent) 12%, transparent);
+    .meter {   /* the strip under the bar; its faint track is the stripe itself */
+      position: absolute; left: 0; right: 0; top: 100%; height: var(--slant); pointer-events: none;
+      background: var(--edge-track);
+    }
+    /* the fill: the gradient, masked to the stripe and to the progress so far (mask layer 2's width) */
+    .meter-fill, .hero::after {
+      -webkit-mask-image: var(--edge-stripe), linear-gradient(#000, #000); mask-image: var(--edge-stripe), linear-gradient(#000, #000);
+      -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+      -webkit-mask-composite: source-in; mask-composite: intersect;
     }
     .meter-fill {
-      display: block; width: 100%; height: 100%; transform-origin: left center; scale: var(--read, 0) 1;
-      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      position: absolute; inset: 0; background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-mask-size: 100% 100%, calc(var(--read, 0) * 100%) 100%; mask-size: 100% 100%, calc(var(--read, 0) * 100%) 100%;
     }
     @supports (animation-timeline: scroll()) {
-      html:not(.meter-js) .meter-fill { animation: read-progress linear both; animation-timeline: scroll(root); }
+      html:not(.meter-js) .meter-fill { animation: edge-fill linear both; animation-timeline: scroll(root); }
+      html:not(.meter-js) .hero { view-timeline-name: --hero; }
+      html:not(.meter-js) .hero::after { animation: edge-fill linear both; animation-timeline: --hero; animation-range: exit 0% exit 100%; }
     }
-    @keyframes read-progress { from { scale: 0 1; } to { scale: 1 1; } }
+    @keyframes edge-fill {
+      from { -webkit-mask-size: 100% 100%, 0% 100%; mask-size: 100% 100%, 0% 100%; }
+      to { -webkit-mask-size: 100% 100%, 100% 100%; mask-size: 100% 100%, 100% 100%; }
+    }
     .nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
     .brand { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; font-weight: 700; color: var(--text-strong); letter-spacing: -0.01em; }
     .brand-mark {   /* same mark as the favicon, in both themes */
@@ -156,15 +169,28 @@
       .brand { gap: 8px; font-size: 15px; }
       .brand-mark { width: 28px; height: 28px; font-size: 12px; }
     }
-    @media (max-width: 370px) { .brand { font-size: 14px; } }
+    @media (max-width: 370px) { .brand { font-size: 14px; } .nav ul .nav-cta { padding: .45rem .65rem; } }   /* (more specific than the Resume rule below) */
     .nav ul { display: flex; gap: 28px; list-style: none; margin: 0; padding: 0; align-items: center; }
-    .nav ul a { color: var(--muted); font-size: 15px; font-weight: 500; }
-    .nav ul a:hover { text-decoration: none; }
+    /* nav links and Resume: editorial header style (small uppercase, letter-spaced; an outlined Resume) */
+    .nav ul a { color: var(--muted); font-size: .72rem; font-weight: 660; letter-spacing: .14em; text-transform: uppercase; padding-block: .4rem; transition: color .16s ease; }
+    .nav ul a:hover, .nav ul a:focus-visible { color: var(--accent); text-decoration: none; }
+    .nav .nav-cta {
+      padding: .5rem .9rem; border: 1px solid var(--text-strong); border-radius: 0; color: var(--text-strong);
+      font-weight: 700; white-space: nowrap; transition: background-color .18s ease, color .18s ease;
+    }
+    .nav .nav-cta:hover, .nav .nav-cta:focus-visible { background: var(--text-strong); color: var(--bg); }
 
     /* ---------- Buttons: luminous glass, lit from inside ----------
        --glow is the button's light (an r, g, b triplet): teal for the main actions, silver for the others, indigo for
        the chart's arrows. Layers: a radial glow inside, inner and outer glow shadows, a glassy highlight (::before)
        and a shimmer that sweeps across on hover (::after). The layers sit under the text (isolation + z-index -1). */
+    /* the site's 3.5 deg slant (tan 3.5 deg = 0.0612 of the width), and a thin diagonal stripe across a box that tall:
+       used for the hero's edge, the nav's edge and the lines along them */
+    :root {
+      --slant: calc(100vw * 0.0612);
+      --edge-stripe: linear-gradient(to bottom right, transparent calc(50% - 1.7px), #000 calc(50% - 1.2px), #000 calc(50% + 1.2px), transparent calc(50% + 1.7px));
+      --edge-track: linear-gradient(to bottom right, transparent calc(50% - 1.7px), color-mix(in srgb, var(--accent) 22%, transparent) calc(50% - 1.2px), color-mix(in srgb, var(--accent) 22%, transparent) calc(50% + 1.2px), transparent calc(50% + 1.7px));
+    }
     :root { --glow-primary: 94, 234, 212; --glow-ghost: 180, 195, 210; --glow-nav: 129, 140, 248; }
     @media (prefers-color-scheme: light) {
       :root { --glow-primary: 15, 118, 110; --glow-ghost: 100, 116, 139; --glow-nav: 79, 70, 229; }
@@ -208,8 +234,6 @@
     }
     .btn-primary { --glow: var(--glow-primary); }
     .btn-ghost { --glow: var(--glow-ghost); }
-    .nav .btn { padding: 8px 16px; font-size: 14px; }
-    .nav ul a.btn { color: var(--text-strong); }   /* the Resume button, not a muted nav link */
     /* the arrow in "See my work →" flies off to the right and back in from the left */
     .btn .arrow { display: inline-block; }
     .btn:hover .arrow { animation: arrow-fly .6s cubic-bezier(.16, 1, .3, 1) forwards; }
@@ -225,15 +249,15 @@
     /* angled bottom edge, like a skewed header: the hero is a faintly tinted panel cut along a slant that rises to the
        right at 3.5 deg (tan 3.5 deg = 0.0612 of the width), with a teal-to-indigo line along the edge */
     .hero {
-      --slant: calc(100vw * 0.0612);
       clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--slant)), 0 100%);
-      background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 9%, transparent), color-mix(in srgb, var(--accent-2) 11%, transparent));
+      background:
+        var(--edge-track) bottom / 100% var(--slant) no-repeat,   /* the faint track the edge line fills along */
+        linear-gradient(160deg, color-mix(in srgb, var(--accent) 9%, transparent), color-mix(in srgb, var(--accent-2) 11%, transparent));
     }
-    .hero::after {   /* the edge line: a 2.4px diagonal stripe (a mask) filled with the site gradient */
+    .hero::after {   /* the edge line: fills along the track as you scroll past the hero (the mask is shared with the meter) */
       content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--slant); pointer-events: none;
       background: linear-gradient(90deg, var(--accent), var(--accent-2));
-      -webkit-mask-image: linear-gradient(to bottom right, transparent calc(50% - 1.7px), #000 calc(50% - 1.2px), #000 calc(50% + 1.2px), transparent calc(50% + 1.7px));
-      mask-image: linear-gradient(to bottom right, transparent calc(50% - 1.7px), #000 calc(50% - 1.2px), #000 calc(50% + 1.2px), transparent calc(50% + 1.7px));
+      -webkit-mask-size: 100% 100%, calc(var(--hero-read, 0) * 100%) 100%; mask-size: 100% 100%, calc(var(--hero-read, 0) * 100%) 100%;
     }
     .hero::before {   /* faint lab-notebook grid */
       content: ""; position: absolute; inset: 0;
@@ -518,11 +542,11 @@
         <span class="brand-text">Physics × Data × ML</span>
       </a>
       <ul>
-        <li class="hide-sm"><a class="fill" href="#projects">Projects</a></li>
-        <li class="hide-sm"><a class="fill" href="#publication">Research</a></li>
-        <li class="hide-sm"><a class="fill" href="#research">Experience</a></li>
-        <li class="hide-sm"><a class="fill" href="#skills">Skills</a></li>
-        <li><a class="btn btn-ghost" href="Resume.pdf">Resume</a></li>
+        <li class="hide-sm"><a href="#projects">Projects</a></li>
+        <li class="hide-sm"><a href="#publication">Research</a></li>
+        <li class="hide-sm"><a href="#research">Experience</a></li>
+        <li class="hide-sm"><a href="#skills">Skills</a></li>
+        <li><a class="nav-cta" href="Resume.pdf">Resume</a></li>
       </ul>
     </div>
     <div class="meter" aria-hidden="true"><span class="meter-fill"></span></div>
@@ -846,7 +870,7 @@
     })();
   </script>
   <script>
-    // Reading progress fallback: where CSS can't tie the meter to the scroll (no scroll-driven animations), or reduced
+    // Reading progress fallback (the nav meter and the hero's edge line): where CSS can't tie them to the scroll (no scroll-driven animations), or reduced
     // motion has switched CSS animations off, fill it from a scroll listener instead (once per frame at most).
     (function () {
       var fill = document.querySelector('.meter-fill');
@@ -855,11 +879,14 @@
         !matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (cssDoesIt) return;
       document.documentElement.classList.add('meter-js');
-      var ticking = false;
+      var ticking = false, hero = document.querySelector('.hero');
+      var clamp = function (v) { return Math.min(1, Math.max(0, v)).toFixed(4); };
       function update() {
         ticking = false;
         var max = document.documentElement.scrollHeight - innerHeight;
-        fill.style.setProperty('--read', max > 0 ? Math.min(1, Math.max(0, scrollY / max)).toFixed(4) : '1');
+        fill.style.setProperty('--read', max > 0 ? clamp(scrollY / max) : '1');
+        // the hero's edge line: 0 as the hero's top reaches the top of the screen, 1 as its bottom does
+        if (hero) hero.style.setProperty('--hero-read', clamp((scrollY - hero.offsetTop) / hero.offsetHeight));
       }
       addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
       addEventListener('resize', update);
