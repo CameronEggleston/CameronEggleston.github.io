@@ -144,18 +144,64 @@
     .nav ul a { color: var(--muted); font-size: 15px; font-weight: 500; }
     .nav ul a:hover { color: var(--text-strong); text-decoration: none; }
 
-    /* ---------- Buttons ---------- */
+    /* ---------- Buttons: luminous glass, lit from inside ----------
+       --glow is the button's light (an r, g, b triplet): teal for the main actions, silver for the others, indigo for
+       the chart's arrows. Layers: a radial glow inside, inner and outer glow shadows, a glassy highlight (::before)
+       and a shimmer that sweeps across on hover (::after). The layers sit under the text (isolation + z-index -1). */
+    :root { --glow-primary: 94, 234, 212; --glow-ghost: 180, 195, 210; --glow-nav: 129, 140, 248; }
+    @media (prefers-color-scheme: light) {
+      :root { --glow-primary: 15, 118, 110; --glow-ghost: 100, 116, 139; --glow-nav: 79, 70, 229; }
+    }
+    .btn, .pub-nav {
+      position: relative; isolation: isolate; overflow: hidden; border: none; cursor: pointer;
+      color: var(--text-strong);
+      background: radial-gradient(120% 160% at 50% 50%, rgba(0, 0, 0, .1) 0%, rgba(var(--glow), .1) 55%, rgba(var(--glow), .32) 100%);
+      box-shadow: inset 0 0 22px 2px rgba(var(--glow), .3), inset 0 0 7px 1px rgba(var(--glow), .55), 0 0 26px 1px rgba(var(--glow), .2);
+      transition: transform .4s cubic-bezier(.2, .8, .2, 1), box-shadow .4s cubic-bezier(.2, .8, .2, 1);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn::before, .pub-nav::before {   /* glassy highlight: light from the top left, shade at the bottom right */
+      content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+      background: linear-gradient(145deg, rgba(255, 255, 255, .22) 0%, transparent 40%, rgba(0, 0, 0, .35) 100%);
+      box-shadow: inset 1px 2px 4px rgba(255, 255, 255, .35);
+    }
+    .btn::after, .pub-nav::after {   /* shimmer, parked off to the left until hovered */
+      content: ""; position: absolute; top: 0; left: -150%; width: 50%; height: 100%; z-index: -1; pointer-events: none;
+      background: linear-gradient(to right, rgba(255, 255, 255, 0), rgba(255, 255, 255, .3) 50%, rgba(255, 255, 255, 0));
+      transform: skewX(-25deg);
+    }
+    .btn:hover, .pub-nav:hover {
+      text-decoration: none; transform: scale(1.05);
+      box-shadow: inset 0 0 28px 4px rgba(var(--glow), .42), inset 0 0 11px 2px rgba(var(--glow), .7), 0 0 42px 6px rgba(var(--glow), .32);
+    }
+    .btn:hover::after, .pub-nav:hover::after { animation: shimmer-sweep .8s ease-out forwards; }
+    @keyframes shimmer-sweep { from { left: -150%; } to { left: 200%; } }
+    .btn:active, .pub-nav:active {
+      transform: scale(.95);
+      box-shadow: inset 0 0 32px 5px rgba(var(--glow), .8), inset 0 0 14px 4px rgba(255, 255, 255, .6), 0 0 28px 4px rgba(var(--glow), .4);
+    }
+    @media (prefers-color-scheme: light) {   /* on a light page: a white glassy top instead of dark shading */
+      .btn, .pub-nav { background: radial-gradient(120% 160% at 50% 50%, rgba(255, 255, 255, .55) 0%, rgba(var(--glow), .08) 55%, rgba(var(--glow), .24) 100%); }
+      .btn::before, .pub-nav::before { background: linear-gradient(145deg, rgba(255, 255, 255, .8) 0%, transparent 45%, rgba(var(--glow), .12) 100%); box-shadow: inset 1px 2px 3px rgba(255, 255, 255, .9); }
+    }
     .btn {
       display: inline-flex; align-items: center; gap: 8px;
       padding: 12px 22px; border-radius: 999px;
       font-weight: 600; font-size: 15px;
-      transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
     }
-    .btn:hover { text-decoration: none; transform: translateY(-1px); }
-    .btn-primary { background: var(--accent); color: var(--accent-ink); box-shadow: 0 8px 24px -10px var(--accent); }
-    .btn-ghost { border: 1px solid var(--card-border); color: var(--text-strong); background: var(--card); }
-    .btn-ghost:hover { border-color: var(--accent); }
+    .btn-primary { --glow: var(--glow-primary); }
+    .btn-ghost { --glow: var(--glow-ghost); }
     .nav .btn { padding: 8px 16px; font-size: 14px; }
+    .nav ul a.btn { color: var(--text-strong); }   /* the Resume button, not a muted nav link */
+    /* the arrow in "See my work →" flies off to the right and back in from the left */
+    .btn .arrow { display: inline-block; }
+    .btn:hover .arrow { animation: arrow-fly .6s cubic-bezier(.16, 1, .3, 1) forwards; }
+    @keyframes arrow-fly {
+      0% { transform: translateX(0); opacity: 1; }
+      40% { transform: translateX(14px); opacity: 0; }
+      41% { transform: translateX(-14px); opacity: 0; }
+      100% { transform: translateX(2px); opacity: 1; }
+    }
 
     /* ---------- Hero ---------- */
     .hero { position: relative; overflow: hidden; padding: 120px 0 104px; min-height: 88vh; display: flex; align-items: center; }
@@ -282,13 +328,10 @@
     .pub-switch { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0 0 6px; padding-left: 44px; }
     .pub-heading { margin: 0; min-width: 9.5em; text-align: center; font-weight: 600; color: var(--text-strong); }
     .pub-count { margin-left: 6px; font-family: var(--mono); font-size: 12px; font-weight: 400; color: var(--muted); }
-    .pub-nav {
-      display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; cursor: pointer;
-      color: var(--text); background: var(--card); border: 1px solid var(--card-border);
-      transition: color .15s ease, border-color .15s ease, transform .15s ease;
-    }
-    .pub-nav:hover { color: var(--accent); border-color: var(--accent); }
-    .pub-nav:active { transform: scale(.94); }
+    .pub-nav { --glow: var(--glow-nav); display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; }   /* glowing orbs; see Buttons */
+    .pub-nav svg { transition: transform .5s cubic-bezier(.16, 1, .3, 1); }
+    .pub-prev:hover svg { transform: translateX(-2px); }
+    .pub-next:hover svg { transform: translateX(2px); }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
     /* ---------- Research timeline ---------- */
@@ -452,7 +495,7 @@
         <h1>Cameron Eggleston<br><span class="grad">Physics × Data × ML</span></h1>
         <p class="lede">Physics graduate (BS, Utah State University, 2025) with a published paper and research experience in materials testing, data analysis and machine learning. I turn messy measurements into clear, dependable answers.</p>
         <div class="cta">
-          <a class="btn btn-primary" href="#projects">See my work →</a>
+          <a class="btn btn-primary" href="#projects">See my work <span class="arrow" aria-hidden="true">→</span></a>
           <a class="btn btn-ghost" href="Resume.pdf">Download resume</a>
         </div>
         <div class="socials">
