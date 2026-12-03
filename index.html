@@ -993,16 +993,21 @@
       fields.forEach(function (f) { draw(f, 0); });
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;   // a still picture
       if ('IntersectionObserver' in window) {
+        // a field animates only while it reaches the middle 60 % of the screen; a sliver at the edge stays still
         var io = new IntersectionObserver(function (entries) {
           entries.forEach(function (e) { fields.forEach(function (f) { if (f.svg === e.target) f.visible = e.isIntersecting; }); });
-        });
+        }, { rootMargin: '-20% 0px' });
         fields.forEach(function (f) { io.observe(f.svg); });
       }
-      var last = -1e9;
+      // each field keeps its own clock, which only runs while it animates, so it picks up where it paused
+      fields.forEach(function (f) { f.clock = 0; });
+      var last = null;
       requestAnimationFrame(function tick(t) {
-        if (t - last > 32) {   // ~30 fps is plenty for motion this slow
+        if (last === null) last = t;
+        if (t - last > 48) {   // ~20 redraws a second: the circles move under 2 px between them
+          var dt = Math.min(t - last, 100);   // no jump after the tab was in the background
           last = t;
-          fields.forEach(function (f) { if (f.visible) draw(f, t); });
+          fields.forEach(function (f) { if (f.visible) { f.clock += dt; draw(f, f.clock); } });
         }
         requestAnimationFrame(tick);
       });
