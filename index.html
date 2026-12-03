@@ -348,6 +348,17 @@
     html.intro-done .hero-content > *,
     html.intro.intro-text.intro-done .hero-content > * { opacity: 1; filter: none; transition: opacity 600ms ease, filter 600ms ease; }
 
+    /* ---------- Desktop 3D (html.fx3d: mouse-like pointer, wide window, motion allowed) ---------- */
+    /* hero text: a foreground layer that drifts slightly against the point cloud's orbit (set by the hero script) */
+    .fx3d .hero-content > * { transform: translate3d(var(--fx-x, 0px), var(--fx-y, 0px), 0); }
+    /* cards tilt toward the cursor with a soft sheen where the light hits (set by the tilt script) */
+    .fx3d .card.tilt { position: relative; transition: border-color .2s ease, transform .25s ease-out; transform-style: preserve-3d; will-change: transform; }
+    .fx3d .card.tilt::after {
+      content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s ease;
+      background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%);
+    }
+    .fx3d .card.tilt:hover::after { opacity: 1; }
+
     /* ---------- Responsive & motion ---------- */
     @media (max-width: 860px) {
       .skills { grid-template-columns: 1fr; }
@@ -377,6 +388,11 @@
       try {
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
           root.classList.add('intro');
+          // 3D effects (hero point cloud, tilting cards) on desktop only: a mouse-like pointer and a wide window.
+          // Phones and tablets keep the flat version.
+          var fxq = matchMedia('(hover: hover) and (pointer: fine) and (min-width: 900px)');
+          root.classList.toggle('fx3d', fxq.matches);
+          if (fxq.addEventListener) fxq.addEventListener('change', function (e) { root.classList.toggle('fx3d', e.matches); });
           // Failsafe so the text can never stay hidden (the intro normally finishes ~1.4 s in);
           // it only counts down while the tab is visible, since rAF is paused in hidden tabs
           var arm = function () { setTimeout(function () { root.classList.add('intro-drawn', 'intro-done'); }, 7000); };
@@ -730,6 +746,32 @@
     })();
   </script>
   <script>
+    // Desktop 3D: cards tilt toward the cursor, with a sheen where the light hits. The publication card stays flat so
+    // its chart's tooltips and drag line up with the pointer. Only on desktop (html.fx3d), only for a mouse.
+    (function () {
+      var root = document.documentElement;
+      var MAX = 6;   // degrees of tilt for a card about 400px wide; wider cards tilt less
+      [].forEach.call(document.querySelectorAll('.card'), function (card) {
+        if (card.querySelector('.pub-chart')) return;
+        card.classList.add('tilt');
+        var box = null;
+        card.addEventListener('pointerenter', function () { box = card.getBoundingClientRect(); });   // measured untilted
+        card.addEventListener('pointermove', function (e) {
+          if (e.pointerType !== 'mouse' || !root.classList.contains('fx3d')) return;
+          if (!box) box = card.getBoundingClientRect();
+          var px = Math.min(1, Math.max(0, (e.clientX - box.left) / box.width));
+          var py = Math.min(1, Math.max(0, (e.clientY - box.top) / box.height));
+          var max = Math.max(1.5, Math.min(MAX, MAX * 400 / box.width));
+          card.style.transform = 'perspective(1000px) rotateX(' + ((0.5 - py) * 2 * max).toFixed(2) +
+            'deg) rotateY(' + ((px - 0.5) * 2 * max).toFixed(2) + 'deg)';
+          card.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+          card.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+        });
+        card.addEventListener('pointerleave', function () { box = null; card.style.transform = ''; });
+      });
+    })();
+  </script>
+  <script>
     // Publication chart: PTFE and PEEK, each with its stray-capacitance model fit, switched with the arrows,
     // the arrow keys or a swipe. On a switch the points glide to the other material's values (surplus points
     // merge into their neighbours, missing ones split out), the fitted curve morphs, and both axes rescale to
@@ -930,6 +972,8 @@
       var DATA_LEAD = 600;     // ms from the data starting to appear to the line starting (after every point has begun)
       var LINE_DUR = 800;      // ms the line takes to draw across the hero; the text comes into focus over the same time
       var BLUR = 16;           // px of blur the hero text starts with (matches the CSS); it reaches 0 as the line finishes
+      var FX_YAW = 11, FX_PITCH = 4;   // desktop 3D: degrees the camera orbits toward the mouse (left-right, up-down)
+      var FX_SWAY = 3;         // degrees of slow idle sway, so the cloud keeps turning gently on its own
       var SPEEDUP = 6;         // how sharply the line and the text focus accelerate: progress = (2^(SPEEDUP p) - 1) / (2^SPEEDUP - 1)
       var root = document.documentElement;
       var hero = document.querySelector('.hero');
@@ -1023,6 +1067,82 @@
         showData(0);
         root.classList.add('intro-drawn', 'intro-done');
         root.style.removeProperty('--intro-blur');
+        fxStart();
+      }
+
+      // ---- Desktop 3D: the hero's data as a point cloud ----
+      // Each data point gets a depth z. Its 3D position is chosen so that, seen head-on, it projects exactly where the
+      // flat version draws it (nothing jumps when the 3D starts). The fitted line lies in the z = 0 plane. After the
+      // intro the camera orbits a few degrees toward the mouse, plus a slow idle sway; nearer points come out larger
+      // and brighter, and the hero text drifts the other way like a foreground layer.
+      var fx = { on: false, raf: 0, last: 0, t: 0, ramp: 0, yaw: 0, pitch: 0, mx: 0, my: 0, visible: true, cloud: [], line: [] };
+      function fxRebuild() {
+        var w = hero.clientWidth, h = hero.clientHeight, rand = mulberry32(23);
+        fx.cx = w / 2; fx.cy = h / 2; fx.f = 2 * w; fx.w = w;
+        var zr = 0.3 * w;
+        fx.cloud = data.map(function (c) {
+          var z = (rand() * 2 - 1) * zr, s0 = fx.f / (fx.f - z);
+          return { el: c, x: (parseFloat(c.getAttribute('cx')) - fx.cx) / s0, y: (parseFloat(c.getAttribute('cy')) - fx.cy) / s0, z: z, r: parseFloat(c.getAttribute('r')), s0: s0 };
+        });
+        fx.line = pts.map(function (p) { return [p[0] - fx.cx, p[1] - fx.cy]; });
+        fxDraw();
+      }
+      function fxDraw() {
+        var rad = Math.PI / 180, cy = Math.cos(fx.yaw * rad), sy = Math.sin(fx.yaw * rad), cp = Math.cos(fx.pitch * rad), sp = Math.sin(fx.pitch * rad);
+        // turn (yaw about the vertical axis, then pitch about the horizontal one) and project with perspective
+        function project(x, y, z) {
+          var x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
+          var y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+          var s = fx.f / (fx.f - z2);
+          return [fx.cx + x1 * s, Math.min(0.98 * 2 * fx.cy, Math.max(0.02 * 2 * fx.cy, fx.cy + y2 * s)), s];   // never leaves the hero
+        }
+        // one horizontal stretch for the whole scene, so the line's ends stay on the hero's edges as it turns
+        var first = fx.line[0], last = fx.line[fx.line.length - 1];
+        var xl = project(first[0], first[1], 0)[0], xr = project(last[0], last[1], 0)[0];
+        var a = fx.w / (xr - xl), b = -xl * a;
+        var sMin = fx.f / (fx.f + 0.35 * fx.w), sMax = fx.f / (fx.f - 0.35 * fx.w);
+        fx.cloud.forEach(function (p) {
+          var q = project(p.x, p.y, p.z);
+          p.el.setAttribute('cx', (a * q[0] + b).toFixed(1));
+          p.el.setAttribute('cy', q[1].toFixed(1));
+          p.el.setAttribute('r', (p.r * q[2] / p.s0).toFixed(2));
+          p.el.setAttribute('fill-opacity', (0.45 + 0.55 * Math.min(1, Math.max(0, (q[2] - sMin) / (sMax - sMin)))).toFixed(2));   // nearer = brighter
+        });
+        line.setAttribute('d', 'M' + fx.line.map(function (p) {   // the fitted line lies in the z = 0 plane
+          var q = project(p[0], p[1], 0);
+          return (a * q[0] + b).toFixed(1) + ',' + q[1].toFixed(1);
+        }).join('L'));
+        hero.style.setProperty('--fx-x', (-fx.yaw * 1.2).toFixed(2) + 'px');
+        hero.style.setProperty('--fx-y', (fx.pitch * 1.6).toFixed(2) + 'px');
+      }
+      function fxTick(now) {
+        fx.raf = 0;
+        if (!fx.on || !fx.visible || document.hidden) return;
+        if (!root.classList.contains('fx3d')) { fx.yaw = fx.pitch = 0; fxDraw(); return; }   // back to the flat view
+        var dt = fx.last ? Math.min(100, now - fx.last) : 16;
+        fx.last = now; fx.t += dt;
+        fx.ramp = Math.min(1, fx.ramp + dt / 1200);   // ease the motion in after the intro, so nothing jumps
+        var k = 1 - Math.exp(-dt / 220);               // smoothing toward the target (frame-rate independent)
+        var ty = fx.ramp * (fx.mx * FX_YAW + FX_SWAY * Math.sin(fx.t / 14000 * 2 * Math.PI));
+        var tp = fx.ramp * (-fx.my * FX_PITCH + 0.6 * FX_SWAY * Math.sin(fx.t / 19000 * 2 * Math.PI));
+        fx.yaw += (ty - fx.yaw) * k; fx.pitch += (tp - fx.pitch) * k;
+        fxDraw();
+        fx.raf = requestAnimationFrame(fxTick);
+      }
+      function fxWake() { if (fx.on && !fx.raf && fx.visible && !document.hidden) { fx.last = 0; fx.raf = requestAnimationFrame(fxTick); } }
+      function fxStart() {
+        if (fx.on || !root.classList.contains('fx3d')) return;
+        fx.on = true;
+        fxRebuild();
+        window.addEventListener('mousemove', function (e) {
+          fx.mx = e.clientX / innerWidth * 2 - 1; fx.my = e.clientY / innerHeight * 2 - 1;
+          fxWake();
+        }, { passive: true });
+        if ('IntersectionObserver' in window) {   // only animate while the hero is on screen
+          new IntersectionObserver(function (es) { fx.visible = es[0].isIntersecting; fxWake(); }).observe(hero);
+        }
+        document.addEventListener('visibilitychange', fxWake);
+        fxWake();
       }
 
       // Size the SVG to the hero and rebuild the path
@@ -1048,6 +1168,7 @@
         });
         dataLayer.replaceChildren.apply(dataLayer, data);
         if (dataShown || !playing) showData(0);   // rebuilt after they came in (or no intro): show them straight away
+        if (fx.on) fxRebuild();
       }
 
       function playIntro() {
