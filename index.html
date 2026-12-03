@@ -1055,8 +1055,9 @@
       var LINE_DUR = 800;      // ms the line takes to draw across the hero; the text comes into focus over the same time
       var LINE_FADE = 600;     // ms over which the line settles from bright to faint, ending as the draw ends
       var BLUR = 16;           // px of blur the hero text starts with (matches the CSS); it reaches 0 as the line finishes
-      var FX_SPEED = [-0.2, 0.6];   // desktop 3D: range of scroll speeds for the hero dots (fraction of the scroll they lag by)
-      var FX_LINE = 0.2;            // the fitted line's scroll speed, among the dots' depths
+      var FX_SPEED = [0.2, 0.6];    // desktop 3D: how much of the scroll each hero dot lags by, so on screen they move at
+                                    // 0.4x-0.8x the page's speed: different rates, and none outruns the page
+      var FX_LINE = 0.4;            // the fitted line's lag, in the middle of the dots' range
       var SPEEDUP = 6;         // how sharply the line and the text focus accelerate: progress = (2^(SPEEDUP p) - 1) / (2^SPEEDUP - 1)
       var root = document.documentElement;
       var hero = document.querySelector('.hero');
@@ -1154,9 +1155,9 @@
       }
 
       // ---- Desktop 3D: scroll parallax for the hero's data ----
-      // Each data point gets its own scroll speed: as the page scrolls, some lag behind (far away) and some keep up
-      // or overtake (close), so the cloud separates into depth layers. The fitted line moves at a middle speed. At the
-      // top of the page every offset is 0, so it looks exactly like the flat version. Desktop only (html.fx3d).
+      // Each data point gets its own scroll speed: as the page scrolls they all drift behind it by different amounts
+      // (FX_SPEED), so the cloud separates into depth layers. The fitted line moves at a middle speed. At the top of the
+      // page every offset is 0, so it looks exactly like the flat version. Desktop only (html.fx3d).
       var fx = { on: false, speeds: [], ticking: false };
       function fxRebuild() {
         var rand = mulberry32(23);
