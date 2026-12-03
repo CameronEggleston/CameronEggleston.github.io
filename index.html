@@ -205,6 +205,19 @@
 
     /* ---------- Hero ---------- */
     .hero { position: relative; overflow: hidden; padding: 120px 0 104px; min-height: 88vh; display: flex; align-items: center; }
+    /* angled bottom edge, like a skewed header: the hero is a faintly tinted panel cut along a slant that rises to the
+       right at 3.5 deg (tan 3.5 deg = 0.0612 of the width), with a teal-to-indigo line along the edge */
+    .hero {
+      --slant: calc(100vw * 0.0612);
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--slant)), 0 100%);
+      background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 9%, transparent), color-mix(in srgb, var(--accent-2) 11%, transparent));
+    }
+    .hero::after {   /* the edge line: a 2.4px diagonal stripe (a mask) filled with the site gradient */
+      content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--slant); pointer-events: none;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-mask-image: linear-gradient(to bottom right, transparent calc(50% - 1.7px), #000 calc(50% - 1.2px), #000 calc(50% + 1.2px), transparent calc(50% + 1.7px));
+      mask-image: linear-gradient(to bottom right, transparent calc(50% - 1.7px), #000 calc(50% - 1.2px), #000 calc(50% + 1.2px), transparent calc(50% + 1.7px));
+    }
     .hero::before {   /* faint lab-notebook grid */
       content: ""; position: absolute; inset: 0;
       background-image:
