@@ -445,8 +445,8 @@
             <div class="stat" role="listitem"><span class="num">4.0×</span><span class="lbl">churn rate in the model's riskiest 10%</span></div>
           </div>
           <div class="project-body">
-            <p>I constructed a dataset using Riot Games' public API and followed <strong>75,000 ranked players across 4 regions</strong> for 60 days, then trained models to predict who would stop playing.</p>
-            <p class="finding"><strong>Key finding:</strong> churn is about activity, not skill. On its own, the number of days since a player's last game predicts churn almost as well as the full model (ROC AUC <strong>0.793</strong> vs <strong>0.820</strong>), while win rate, KDA and losing streaks barely relate to churn at all.</p>
+            <p>I constructed a dataset using Riot Games' public API and followed <strong>74,174 ranked players across 4 regions (15 servers)</strong> for 60 days, then trained models to predict who would stop playing.</p>
+            <p class="finding"><strong>Key finding:</strong> churn is about activity, not skill or loss streaks. On its own, the number of days since a player's last game predicts churn almost as well as the full model (ROC AUC <strong>0.793</strong> vs <strong>0.820</strong>), while win rate, KDA and losing streaks barely relate to churn at all.</p>
             <ul class="tags" aria-label="Tools used">
               <li>Python</li><li>pandas</li><li>scikit-learn</li><li>LightGBM</li><li>SQLite</li><li>REST APIs</li><li>Jupyter</li>
             </ul>
