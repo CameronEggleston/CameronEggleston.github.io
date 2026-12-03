@@ -376,12 +376,17 @@
     .trace-line {
       fill: none; stroke: url(#trace-grad); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
       opacity: .25; filter: drop-shadow(0 0 0 transparent);
-      transition: opacity 600ms ease 400ms, filter 600ms ease 400ms;   /* hold 400ms after the draw, then settle to faint */
+      transition: opacity 600ms ease 400ms, filter 600ms ease 400ms;   /* only if the intro script never ran (failsafe): hold, then settle to faint */
     }
     #trace-grad .s1 { stop-color: var(--accent); }
     #trace-grad .s2 { stop-color: var(--accent-2); }
     .trace-dot { fill: var(--accent); opacity: 0; filter: drop-shadow(0 0 6px var(--accent)); transition: opacity 250ms ease; }
-    html.intro:not(.intro-drawn) .trace-line { opacity: 1; transition: none; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--accent) 60%, transparent)); }
+    /* bright and glowing while it draws, then settling to faint over the draw's last moments (--trace-fade, 0 -> 1, set by
+       the intro script), so the fade ends on the same frame as the draw and the text focus */
+    html.intro:not(.intro-drawn) .trace-line {
+      opacity: calc(1 - .75 * var(--trace-fade, 0)); transition: none;
+      filter: drop-shadow(0 0 calc(4px * (1 - var(--trace-fade, 0))) color-mix(in srgb, var(--accent) 60%, transparent));
+    }
     html.intro:not(.intro-drawn) .trace-dot { opacity: 1; }
     /* data points around the trace; during the draw each stays hidden until the dot passes it */
     .trace-data circle { opacity: var(--data-opacity); transition: opacity 1600ms ease; }
@@ -1017,6 +1022,7 @@
       var DATA_SPREAD = 400;   // ms over which the data points start fading in, each at its own moment and speed
       var DATA_LEAD = 600;     // ms from the data starting to appear to the line starting (after every point has begun)
       var LINE_DUR = 800;      // ms the line takes to draw across the hero; the text comes into focus over the same time
+      var LINE_FADE = 600;     // ms over which the line settles from bright to faint, ending as the draw ends
       var BLUR = 16;           // px of blur the hero text starts with (matches the CSS); it reaches 0 as the line finishes
       var FX_SPEED = [-0.2, 0.6];   // desktop 3D: range of scroll speeds for the hero dots (fraction of the scroll they lag by)
       var FX_LINE = 0.2;            // the fitted line's scroll speed, among the dots' depths
@@ -1113,6 +1119,7 @@
         showData(0);
         root.classList.add('intro-drawn', 'intro-done');
         root.style.removeProperty('--intro-blur');
+        root.style.removeProperty('--trace-fade');
       }
 
       // ---- Desktop 3D: scroll parallax for the hero's data ----
@@ -1186,6 +1193,8 @@
           var p = Math.min(1, Math.max(0, (now - t0) / dur));
           var e = (Math.pow(2, SPEEDUP * p) - 1) / (Math.pow(2, SPEEDUP) - 1);
           root.style.setProperty('--intro-blur', (BLUR * (1 - e)).toFixed(2) + 'px');
+          var q = Math.min(1, Math.max(0, (now - (t0 + dur - LINE_FADE)) / LINE_FADE));   // the line's fade: the draw's last LINE_FADE ms
+          root.style.setProperty('--trace-fade', (q * q * (3 - 2 * q)).toFixed(3));
           var x = e * hero.clientWidth;
           var pt = at(x);
           line.style.strokeDashoffset = total - pt.len;
