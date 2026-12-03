@@ -440,20 +440,20 @@
         <h2>Predicting who quits: player churn in League of Legends</h2>
         <div class="card project reveal">
           <div class="stats" role="list" aria-label="Project results">
-            <div class="stat" role="listitem"><span class="num">75k</span><span class="lbl">players tracked across 15 servers</span></div>
-            <div class="stat" role="listitem"><span class="num">0.81</span><span class="lbl">ROC AUC, gradient boosting</span></div>
-            <div class="stat" role="listitem"><span class="num">4.1×</span><span class="lbl">churn rate in the model's riskiest 10%</span></div>
+            <div class="stat" role="listitem"><span class="num">74k</span><span class="lbl">players analysed across 15 servers</span></div>
+            <div class="stat" role="listitem"><span class="num">0.82</span><span class="lbl">ROC AUC, LightGBM</span></div>
+            <div class="stat" role="listitem"><span class="num">4.0×</span><span class="lbl">churn rate in the model's riskiest 10%</span></div>
           </div>
           <div class="project-body">
             <p>I constructed a dataset using Riot Games' public API and followed <strong>75,000 ranked players across 4 regions</strong> for 60 days, then trained models to predict who would stop playing.</p>
-            <p class="finding"><strong>Key finding:</strong> fading activity, not losing streaks, predicts quitting. Players who'd gone 2.6+ days without a game churned at <strong>15.3%</strong>, against <strong>1.1%</strong> for players active in the final 9 hours.</p>
+            <p class="finding"><strong>Key finding:</strong> churn is about activity, not skill. On its own, the number of days since a player's last game predicts churn almost as well as the full model (ROC AUC <strong>0.793</strong> vs <strong>0.820</strong>), while win rate, KDA and losing streaks barely relate to churn at all.</p>
             <ul class="tags" aria-label="Tools used">
-              <li>Python</li><li>pandas</li><li>scikit-learn</li><li>SQLite</li><li>REST APIs</li><li>Jupyter</li>
+              <li>Python</li><li>pandas</li><li>scikit-learn</li><li>LightGBM</li><li>SQLite</li><li>REST APIs</li><li>Jupyter</li>
             </ul>
             <div class="links">
               <!-- EDIT: point these at your project page and code repository -->
               <a href="https://github.com/CameronEggleston/lol-churn-prediction#readme">Read the case study →</a>
-              <a href="https://github.com/CameronEggleston/lol-churn-prediction/blob/main/lol_churn_analysis.ipynb">View the code →</a>
+              <a href="https://github.com/CameronEggleston/lol-churn-prediction/blob/main/LOL_Churn_Project.ipynb">View the code →</a>
             </div>
           </div>
         </div>
