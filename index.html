@@ -446,6 +446,12 @@
       padding: 4px 10px; border-radius: 6px; border: 1px solid var(--card-border); background: color-mix(in srgb, var(--bg-2) 80%, transparent);
     }
     .links { display: flex; flex-wrap: wrap; gap: 20px; font-weight: 600; font-size: 15px; }
+    .project-media { margin: 0; }
+    .project-video {   /* the animation keeps its own dark background in both themes, framed like the stat tiles */
+      display: block; width: 100%; height: auto; aspect-ratio: 16 / 9;
+      border-radius: 12px; border: 1px solid var(--card-border); background: #191919;
+    }
+    .project-media figcaption { margin-top: 10px; font-size: 13.5px; color: var(--muted); }
 
     /* ---------- Text links: gradient fill ----------
        At rest a thin teal-to-indigo underline; on hover (or keyboard focus) the gradient rises to fill the link and the
@@ -714,6 +720,12 @@
             <div class="stat" role="listitem"><span class="num">0.82</span><span class="lbl">ROC AUC, LightGBM</span></div>
             <div class="stat" role="listitem"><span class="num">4.0×</span><span class="lbl">churn rate in the model's riskiest 10%</span></div>
           </div>
+          <figure class="project-media">
+            <video class="project-video" src="projects/churn-story.mp4" poster="projects/churn-story-poster.jpg"
+                   muted loop playsinline controls preload="metadata"
+                   aria-label="Animated summary of the churn project: study design, who churns, churn by region, what predicts churn, model comparison and churn by predicted-risk decile"></video>
+            <figcaption>The project in under a minute, animated with Manim.</figcaption>
+          </figure>
           <div class="project-body">
             <p>Using a dataset constructed from Riot Games' public API, I followed <strong>75,000 ranked players across 4 regions</strong> for 60 days (74,174 after cleaning), then trained models to predict who would stop playing.</p>
             <p class="finding"><strong>Key finding:</strong> churn is about activity, not skill. On its own, the number of days since a player's last game predicts churn almost as well as the full model (ROC AUC <strong>0.793</strong> vs <strong>0.820</strong>), while win rate, KDA and losing streaks barely relate to churn at all.</p>
@@ -1056,6 +1068,29 @@
         if (!ticking) { requestAnimationFrame(update); ticking = true; }
       }, { passive: true });
       update();
+    })();
+  </script>
+  <script>
+    // Project animation: plays (muted) while at least 40% of it is on screen and pauses when it scrolls away, so it doesn't
+    // download or run in the background. With reduced motion it never starts by itself: the poster and the controls stay.
+    // If the visitor pauses it, scrolling doesn't restart it.
+    (function () {
+      var video = document.querySelector('.project-video');
+      if (!video || !('IntersectionObserver' in window)) return;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var userPaused = false, ours = false;
+      video.addEventListener('pause', function () { if (!ours) userPaused = true; ours = false; });
+      video.addEventListener('play', function () { userPaused = false; });
+      new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting && video.paused && !userPaused) {
+            var p = video.play();
+            if (p && p.catch) p.catch(function () {});   // autoplay refused (e.g. data saver): the controls are still there
+          } else if (!entry.isIntersecting && !video.paused) {
+            ours = true; video.pause();
+          }
+        });
+      }, { threshold: 0.4 }).observe(video);
     })();
   </script>
   <script>
