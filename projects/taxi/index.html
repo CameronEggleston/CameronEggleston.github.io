@@ -249,7 +249,7 @@
   <header class="top">
     <div class="wrap">
       <a class="brand" href="../../" data-dissolve><span class="brand-mark" aria-hidden="true"><span class="brand-flip"><span class="brand-face">CE</span><span class="brand-face brand-back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg></span></span></span><span class="sr-only">Cameron Eggleston,</span><span class="brand-text">Physics × Data × ML</span></a>
-      <a class="back" href="../../#taxi">← <span class="long">Back to the </span>portfolio</a>
+      <a class="back" href="../../#taxi" data-dissolve>← <span class="long">Back to the </span>portfolio</a>
     </div>
   </header>
 
@@ -867,11 +867,10 @@
     // opposite arms, growing, scattering a little and darkening until they meet in a cover in the background colour;
     // the next page loads, and there (its head script covers it before its first paint) the same sweep, from the same
     // spot, shrinks them away, revealing it.
-    // About 0.9 s in all, so it reads as a cut, not a show. With reduced motion links just go; Ctrl/Cmd/Shift-
-    // clicks keep the browser's own behaviour.
+    // About 1.35 s in all. With reduced motion links just go; Ctrl/Cmd/Shift-clicks keep the browser's own behaviour.
     (function () {
       var root = document.documentElement, reduce = matchMedia('(prefers-reduced-motion: reduce)');
-      var OUT = 300, IN = 600;   // ms: breaking up, coming back together
+      var OUT = 450, IN = 900;   // ms: breaking up, coming back together
       var canvas = null, busy = false;
       function colour(name) {   // a theme colour as [r, g, b]
         var g = document.createElement('canvas').getContext('2d');
@@ -995,9 +994,22 @@
           } else requestAnimationFrame(settle);
         });
       }
-      // back to this page from the browser's page cache, still covered from leaving: bring the tiles back together
+      // back to this page from the browser's page cache, still covered from leaving: bring the tiles back together (and
+      // drop any note left for a fresh load, which this isn't)
       window.addEventListener('pageshow', function (e) {
-        if (e.persisted && canvas && canvas.dataset.phase === 'covered') dissolve(+canvas.dataset.x, +canvas.dataset.y, false);
+        if (!e.persisted) return;
+        try { sessionStorage.removeItem('dissolve-to'); } catch (err) {}
+        if (canvas && canvas.dataset.phase === 'covered') dissolve(+canvas.dataset.x, +canvas.dataset.y, false);
+      });
+      // leaving any other way, such as the browser's Back button (too sudden to break the page up first): leave the
+      // portfolio a note too, so it still comes in through the tiles, from the middle of the screen. The portfolio uses
+      // it only if it is where the browser goes next, within 5 s; a link above has already left its own.
+      window.addEventListener('pagehide', function () {
+        if (reduce.matches) return;
+        try {
+          if (sessionStorage.getItem('dissolve-to')) return;
+          sessionStorage.setItem('dissolve-to', JSON.stringify({ url: new URL('../../', location.href).href, x: innerWidth / 2, y: innerHeight / 2, t: Date.now() }));
+        } catch (err) {}
       });
     })();
   </script>

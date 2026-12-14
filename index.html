@@ -1190,11 +1190,10 @@
     // the next page loads, and there (its head script covers it before its first paint) the same sweep, from the same
     // spot, shrinks them away, revealing it. The top-left link does the same in place: covered, a jump to the top,
     // revealed.
-    // About 0.9 s in all, so it reads as a cut, not a show. With reduced motion links just go; Ctrl/Cmd/Shift-
-    // clicks keep the browser's own behaviour.
+    // About 1.35 s in all. With reduced motion links just go; Ctrl/Cmd/Shift-clicks keep the browser's own behaviour.
     (function () {
       var root = document.documentElement, reduce = matchMedia('(prefers-reduced-motion: reduce)');
-      var OUT = 300, IN = 600;   // ms: breaking up, coming back together
+      var OUT = 450, IN = 900;   // ms: breaking up, coming back together
       var canvas = null, busy = false;
       function colour(name) {   // a theme colour as [r, g, b]
         var g = document.createElement('canvas').getContext('2d');
@@ -1331,9 +1330,12 @@
           } else requestAnimationFrame(settle);
         });
       }
-      // back to this page from the browser's page cache, still covered from leaving: bring the tiles back together
+      // back to this page from the browser's page cache, still covered from leaving: bring the tiles back together (and
+      // drop any note left for a fresh load, which this isn't)
       window.addEventListener('pageshow', function (e) {
-        if (e.persisted && canvas && canvas.dataset.phase === 'covered') dissolve(+canvas.dataset.x, +canvas.dataset.y, false);
+        if (!e.persisted) return;
+        try { sessionStorage.removeItem('dissolve-to'); } catch (err) {}
+        if (canvas && canvas.dataset.phase === 'covered') dissolve(+canvas.dataset.x, +canvas.dataset.y, false);
       });
     })();
   </script>
