@@ -96,8 +96,8 @@
     .back { font-size: 14px; font-weight: 600; color: var(--text); }
 
     /* ---------- Dissolve transition (the portfolio's) ----------
-       The canvas the dots are drawn on (see the dissolve script), over everything; and, arriving from another page of
-       the site, a cover in the background colour from the first paint until the dots take over */
+       The canvas the tiles are drawn on (see the dissolve script), over everything; and, arriving from another page of
+       the site, a cover in the background colour from the first paint until the tiles take over */
     .dissolve { position: fixed; left: 0; top: 0; z-index: 1000; pointer-events: none; }
     html.dissolve-in::after { content: ""; position: fixed; inset: 0; z-index: 1001; background: var(--bg-deep); }
 
@@ -233,7 +233,7 @@
   </style>
   <script>
     // Arriving through a dissolve from the portfolio (see the dissolve script at the end): cover the screen before the
-    // first paint, so the dots can come back from where they left the other page.
+    // first paint, so the tiles can come back from where they left the other page.
     try {
       var dn = JSON.parse(sessionStorage.getItem('dissolve-to') || 'null');
       sessionStorage.removeItem('dissolve-to');
@@ -862,11 +862,11 @@
   })();
   </script>
   <script>
-    // Dissolve transitions: the page breaks up into the site's data points and comes back together on the other side.
-    // Links marked data-dissolve go to another page of the site: dots spread out from the click, growing, scattering a
-    // little and darkening until they merge into a cover in the background colour; the next page loads, and there (its
-    // head script covers it before its first paint) the dots come back from the same spot and shrink into place,
-    // revealing it.
+    // Dissolve transitions: the page breaks up into a Penrose tiling and comes back together on the other side.
+    // Links marked data-dissolve go to another page of the site: the tiles appear around the click in a sweep of two
+    // opposite arms, growing, scattering a little and darkening until they meet in a cover in the background colour;
+    // the next page loads, and there (its head script covers it before its first paint) the same sweep, from the same
+    // spot, shrinks them away, revealing it.
     // About 0.9 s in all, so it reads as a cut, not a show. With reduced motion links just go; Ctrl/Cmd/Shift-
     // clicks keep the browser's own behaviour.
     (function () {
@@ -884,7 +884,34 @@
       function clamp(t) { return t < 0 ? 0 : t > 1 ? 1 : t; }
       function ease(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
 
-      // cover: break the page up into a cover (then done); otherwise bring the dots back together, revealing the page
+      // A Penrose rhombus tiling centred on (x, y), by de Bruijn's pentagrid method: five families of evenly spaced
+      // parallel lines, at 72 degrees to each other and offset so the offsets add up to a whole number; each crossing
+      // of two lines becomes a rhombus, placed by counting which strip of every family the crossing lies in. Rhombi
+      // from families 72 degrees apart are thick, 144 apart thin. About 2000 tiles on the screen at any size; only those
+      // on it (or just off it) are kept, each as its centre and corners.
+      function penrose(x, y, W, H, far) {
+        var L = Math.max(22, Math.sqrt(W * H / 1900)), gam = [0.13, 0.31, 0.27, 0.11, 0.18], e = [], out = [];
+        for (var m = 0; m < 5; m++) e.push([Math.cos(2 * Math.PI * m / 5), Math.sin(2 * Math.PI * m / 5)]);
+        var KR = Math.ceil(2 * (far / L + 2) / 5 + 3);   // lines needed each way to reach the far corner
+        for (var i = 0; i < 5; i++) for (var j = i + 1; j < 5; j++) {
+          var det = e[i][0] * e[j][1] - e[i][1] * e[j][0];
+          var hx = e[i][0] * L / 2, hy = e[i][1] * L / 2, vx = e[j][0] * L / 2, vy = e[j][1] * L / 2;
+          var poly = [[-hx - vx, -hy - vy], [hx - vx, hy - vy], [hx + vx, hy + vy], [-hx + vx, -hy + vy]];
+          for (var ki = -KR; ki <= KR; ki++) for (var kj = -KR; kj <= KR; kj++) {
+            var ri = ki - gam[i], rj = kj - gam[j];
+            var p0 = (ri * e[j][1] - rj * e[i][1]) / det, p1 = (e[i][0] * rj - e[j][0] * ri) / det, cx = 0, cy = 0;
+            for (var n = 0; n < 5; n++) {
+              var k = n === i ? ki : n === j ? kj : Math.ceil(p0 * e[n][0] + p1 * e[n][1] + gam[n]);
+              cx += k * e[n][0]; cy += k * e[n][1];
+            }
+            var X = x + (cx + (e[i][0] + e[j][0]) / 2) * L, Y = y + (cy + (e[i][1] + e[j][1]) / 2) * L;
+            if (X > -2 * L && X < W + 2 * L && Y > -2 * L && Y < H + 2 * L) out.push({ x: X, y: Y, poly: poly, thin: j - i === 2 || j - i === 3 });
+          }
+        }
+        return out;
+      }
+
+      // cover: break the page up into a cover (then done); otherwise bring the tiles back together, revealing the page
       function dissolve(x, y, cover, done) {
         busy = true;
         if (!canvas) {
@@ -895,26 +922,28 @@
         c.width = Math.ceil(W * dpr); c.height = Math.ceil(H * dpr); c.style.width = W + 'px'; c.style.height = H + 'px';
         var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
         c.dataset.phase = cover ? 'covering' : 'opening'; c.dataset.x = x; c.dataset.y = y;
-        // a staggered grid, about 2500 dots on any screen, that overlap with no gaps at full size; teal to indigo across
-        // the screen; each starts when the wave from the click reaches it, give or take
-        var S = Math.max(24, Math.sqrt(W * H / 2500)), R = S * 0.74, SPREAD = 0.1;
-        var a = colour('--accent'), b = colour('--accent-2'), bg = colour('--bg-deep');
-        var far = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)), dots = [];
-        for (var j = 0; j * S < H + S; j++) for (var i = 0; i * S < W + S; i++) {
-          var px = i * S + (j % 2 ? S / 2 : 0), py = j * S;
-          dots.push({ x: px, y: py, at: Math.hypot(px - x, py - y) / far * 0.4 + Math.random() * 0.1, col: mix(a, b, px / W) });
-        }
+        var SPREAD = 0.1, a = colour('--accent'), b = colour('--accent-2'), bg = colour('--bg-deep');
+        var far = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)), tiles = penrose(x, y, W, H, far);
+        // the sweep: two opposite arms turn around the click, together covering the screen in half a turn; tiles further
+        // out start a little later. Teal to indigo across the screen, the thin rhombi leaning indigo.
+        tiles.forEach(function (d) {
+          var turn = (Math.atan2(d.y - y, d.x - x) + Math.PI) / (2 * Math.PI) * 2;
+          d.at = (turn - Math.floor(turn)) * 0.36 + Math.min(1, Math.hypot(d.x - x, d.y - y) / far) * 0.1 + Math.random() * 0.03;
+          d.col = mix(a, b, clamp(d.x / W * 0.7 + (d.thin ? 0.3 : 0)));
+        });
         function frame(p) {
           g.clearRect(0, 0, W, H);
-          for (var k = 0; k < dots.length; k++) {
-            var d = dots[k], q = ease(clamp((p - d.at) / 0.5)), t = cover ? q : 1 - q;   // t: 0 a point, 1 full size
+          for (var k = 0; k < tiles.length; k++) {
+            var d = tiles[k], q = ease(clamp((p - d.at) / 0.5)), t = cover ? q : 1 - q;   // t: 0 nothing, 1 full size
             if (t < 0.002) continue;
-            // as they grow they darken into the background and scatter a little away from the click (all together,
-            // so they still meet); on the way back they settle into place, brightening as they shrink
-            var s = 1 + SPREAD * t;
+            // as they grow they darken into the background and scatter a little away from the click (all together, and
+            // a hair oversize, so they still meet with no seams); on the way back they settle into place as they shrink
+            var s = 1 + SPREAD * t, z = t * s * 1.08, cx = x + (d.x - x) * s, cy = y + (d.y - y) * s, v = d.poly;
             g.globalAlpha = clamp(t / 0.15);
             g.fillStyle = rgb(mix(d.col, bg, clamp((t - 0.25) / 0.6)));
-            g.beginPath(); g.arc(x + (d.x - x) * s, y + (d.y - y) * s, Math.max(1.2, t * R * s), 0, 6.2832); g.fill();
+            g.beginPath(); g.moveTo(cx + v[0][0] * z, cy + v[0][1] * z);
+            for (var n = 1; n < v.length; n++) g.lineTo(cx + v[n][0] * z, cy + v[n][1] * z);
+            g.closePath(); g.fill();
           }
           g.globalAlpha = 1;
         }
@@ -952,7 +981,7 @@
         });
       });
 
-      // arriving through a dissolve: the dots come back from where they left the other page, once this page has settled
+      // arriving through a dissolve: the tiles come back from where they left the other page, once this page has settled
       // (loaded, and drawing frames smoothly: its own start-up work would otherwise stall them and make them jump), or
       // after 1.5 s whatever happens
       if (window.__dissolveIn) {
@@ -962,11 +991,11 @@
           last = now;
           if ((document.readyState === 'complete' && smooth >= 2) || now - since > 1500) {
             dissolve(window.__dissolveIn.x, window.__dissolveIn.y, false);
-            root.classList.remove('dissolve-in');   // (the dots' first frame is already drawn)
+            root.classList.remove('dissolve-in');   // (the tiles' first frame is already drawn)
           } else requestAnimationFrame(settle);
         });
       }
-      // back to this page from the browser's page cache, still covered from leaving: bring the dots back together
+      // back to this page from the browser's page cache, still covered from leaving: bring the tiles back together
       window.addEventListener('pageshow', function (e) {
         if (e.persisted && canvas && canvas.dataset.phase === 'covered') dissolve(+canvas.dataset.x, +canvas.dataset.y, false);
       });
