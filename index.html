@@ -611,6 +611,12 @@
       .pub-switch { gap: 8px; padding-left: 0; }
       .pub-heading { flex: 1; min-width: 0; }
     }
+    @media (max-width: 400px) {   /* three tiles side by side don't fit a small phone ("46.9M"), so they stack: number, then label */
+      .stats { grid-template-columns: minmax(0, 1fr); }
+      .stat { display: flex; align-items: center; gap: 14px; padding: 12px 16px; }
+      .stat .num { flex: none; min-width: 3.3em; }
+      .stat .lbl { margin-top: 0; }
+    }
     @media (prefers-reduced-motion: reduce) {
       * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
       .js .reveal { opacity: 1; transform: none; }
@@ -761,6 +767,7 @@
               <li>Python</li><li>pandas</li><li>DuckDB</li><li>scikit-learn</li><li>time-series forecasting</li><li>Streamlit</li><li>Jupyter</li>
             </ul>
             <div class="links">
+              <a class="fill" href="projects/taxi/">Try the interactive forecast →</a>
               <a class="fill" href="https://github.com/CameronEggleston/Taxi_project#readme">Read the case study →</a>
               <a class="fill" href="https://github.com/CameronEggleston/Taxi_project">View the code →</a>
             </div>
