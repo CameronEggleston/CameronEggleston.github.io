@@ -55,13 +55,44 @@
     /* ---------- Header ---------- */
     .top { position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--card-border); }
     .top .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 16px; }
-    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; color: var(--text-strong); white-space: nowrap; }
-    .brand:hover { text-decoration: none; }
-    .brand-mark {
-      display: grid; place-items: center; width: 30px; height: 30px; border-radius: 7px; font-size: 13px; font-weight: 800;
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; color: var(--text-strong); white-space: nowrap; letter-spacing: -0.01em; }
+    /* the portfolio's brand mark, with the same animations: a two-sided tile, CE on the front and an arrow on a gradient
+       on the back. On hover (or keyboard focus) it turns over to say where the link goes (here, back to the portfolio),
+       and a band of light sweeps across the text once. The turn is 2D: the front squeezes shut, then the back opens. */
+    .brand-mark { position: relative; flex: none; width: 30px; height: 30px; font-size: 13px; font-weight: 800; letter-spacing: 0.02em; }
+    .brand-flip { position: absolute; inset: 0; }
+    .brand-face {
+      position: absolute; inset: 0; display: grid; place-items: center; border-radius: 7px;
       background: #0f172a; color: #5eead4; box-shadow: inset 0 0 0 1px color-mix(in srgb, #5eead4 30%, transparent);
+      transition: transform .22s cubic-bezier(.25, 1, .5, 1) .22s;   /* on leave: the front opens (ease out) after the back has closed */
     }
-    .brand-text { background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .brand-back {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: var(--accent-ink); box-shadow: none;
+      transform: scaleX(0); transition: transform .22s cubic-bezier(.5, 0, .75, 0) 0s;
+    }
+    .brand-back svg { width: 16px; height: 16px; }
+    .brand-text {   /* the tagline's gradient, with a light band parked off to the left until hover */
+      background:
+        linear-gradient(100deg, transparent 38%, var(--sweep, rgba(255, 255, 255, .85)) 50%, transparent 62%) 100% 0 / 250% 100% no-repeat,
+        linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    @media (prefers-color-scheme: light) { .brand-text { --sweep: rgba(255, 255, 255, .5); } }   /* softer on the light page, so the text stays readable */
+    @keyframes brand-sweep { from { background-position: 100% 0, 0 0; } to { background-position: 0% 0, 0 0; } }
+    .brand:hover, .brand:focus-visible { text-decoration: none; }
+    /* turning over: the front closes (ease in, as if turning away), then the back opens (ease out) */
+    .brand:focus-visible .brand-face { transform: scaleX(0); transition: transform .22s cubic-bezier(.5, 0, .75, 0) 0s; }
+    .brand:focus-visible .brand-back { transform: scaleX(1); transition: transform .22s cubic-bezier(.25, 1, .5, 1) .22s; }
+    .brand:focus-visible .brand-text { animation: brand-sweep .9s ease-out; }
+    @media (hover: hover) {   /* (not on touch screens, where a tap would leave it stuck on the arrow) */
+      .brand:hover .brand-face { transform: scaleX(0); transition: transform .22s cubic-bezier(.5, 0, .75, 0) 0s; }
+      .brand:hover .brand-back { transform: scaleX(1); transition: transform .22s cubic-bezier(.25, 1, .5, 1) .22s; }
+      .brand:hover .brand-text { animation: brand-sweep .9s ease-out; }
+    }
+    @media (max-width: 420px) {   /* phones: the portfolio's smaller logo */
+      .brand { gap: 8px; font-size: 15px; }
+      .brand-mark { width: 28px; height: 28px; font-size: 12px; }
+    }
     .back { font-size: 14px; font-weight: 600; color: var(--text); }
 
     /* ---------- Intro ---------- */
@@ -192,13 +223,13 @@
       th, td { padding: 7px 6px; }
       .hide-sm { display: none; }
     }
-    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .brand-text { animation: none !important; } }
   </style>
 </head>
 <body>
   <header class="top">
     <div class="wrap">
-      <a class="brand" href="../../"><span class="brand-mark" aria-hidden="true">CE</span><span class="sr-only">Cameron Eggleston,</span><span class="brand-text">Physics × Data × ML</span></a>
+      <a class="brand" href="../../"><span class="brand-mark" aria-hidden="true"><span class="brand-flip"><span class="brand-face">CE</span><span class="brand-face brand-back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg></span></span></span><span class="sr-only">Cameron Eggleston,</span><span class="brand-text">Physics × Data × ML</span></a>
       <a class="back" href="../../#taxi">← <span class="long">Back to the </span>portfolio</a>
     </div>
   </header>
