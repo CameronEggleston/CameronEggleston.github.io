@@ -867,10 +867,10 @@
     // opposite arms, growing, scattering a little and darkening until they meet in a cover in the background colour;
     // the next page loads, and there (its head script covers it before its first paint) the same sweep, from the same
     // spot, shrinks them away, revealing it.
-    // About 1.35 s in all. With reduced motion links just go; Ctrl/Cmd/Shift-clicks keep the browser's own behaviour.
+    // About 2.25 s in all. With reduced motion links just go; Ctrl/Cmd/Shift-clicks keep the browser's own behaviour.
     (function () {
       var root = document.documentElement, reduce = matchMedia('(prefers-reduced-motion: reduce)');
-      var OUT = 450, IN = 900;   // ms: breaking up, coming back together
+      var OUT = 750, IN = 1500;   // ms: breaking up, coming back together
       var canvas = null, busy = false;
       function colour(name) {   // a theme colour as [r, g, b]
         var g = document.createElement('canvas').getContext('2d');
