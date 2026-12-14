@@ -185,28 +185,10 @@
       from { -webkit-mask-size: 100% 100%, 0% 100%; mask-size: 100% 100%, 0% 100%; }
       to { -webkit-mask-size: 100% 100%, 100% 100%; mask-size: 100% 100%, 100% 100%; }
     }
-    /* the top-left link's transition back to the top: a circle grows from the click until it covers the screen, the page
-       jumps to the top underneath it, then the circle opens from its middle to reveal the page. --r (set by the script) is
-       the distance from the click to the farthest corner, so it covers any screen. The ring's inner hole is content-box.
-       Based on a ripple page-transition snippet (border-width ripple, pause at full cover, then reveal). */
-    .ripple-wrap { display: none; position: fixed; inset: 0; z-index: 1000; overflow: hidden; pointer-events: none; }
-    /* arriving from another page through a ripple: covered from the first paint until the ripple opens */
-    html.ripple-in::after { content: ""; position: fixed; inset: 0; z-index: 1001; background: var(--accent); }
-    .ripple-wrap.go { display: block; }   /* (phase classes: covering, opening; not "reveal", the page's scroll-in class) */
-    .ripple {
-      position: absolute; left: var(--x); top: var(--y); box-sizing: content-box; width: 0; height: 0;
-      border: 0 solid var(--accent-2); border-radius: 50%;
-    }
-    .ripple-wrap.covering .ripple { animation: ripple-cover .6s ease-in forwards; }
-    .ripple-wrap.opening .ripple { animation: ripple-reveal .9s ease-out forwards; }
-    @keyframes ripple-cover {
-      from { border-width: 0; margin: 0; border-color: var(--accent-2); }
-      to { border-width: var(--r); margin: calc(-1 * var(--r)) 0 0 calc(-1 * var(--r)); border-color: var(--accent); }
-    }
-    @keyframes ripple-reveal {
-      from { width: 0; height: 0; border-width: var(--r); margin: calc(-1 * var(--r)) 0 0 calc(-1 * var(--r)); border-color: var(--accent); }
-      to { width: calc(2 * var(--r)); height: calc(2 * var(--r)); border-width: var(--r); margin: calc(-2 * var(--r)) 0 0 calc(-2 * var(--r)); border-color: var(--accent); }
-    }
+    /* page transitions (see the dissolve script): the canvas the tiles are drawn on, over everything; and, arriving from
+       another page of the site, a cover in the background colour from the first paint until the tiles take over */
+    .dissolve { position: fixed; left: 0; top: 0; z-index: 1000; pointer-events: none; }
+    html.dissolve-in::after { content: ""; position: fixed; inset: 0; z-index: 1001; background: var(--bg-deep); }
     .nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
     .brand { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; font-weight: 700; color: var(--text-strong); letter-spacing: -0.01em; }
     /* the mark is a two-sided tile: CE (same as the favicon, in both themes) on the front, an up arrow on a gradient on
@@ -629,15 +611,15 @@
     (function () {
       var root = document.documentElement;
       root.classList.add('js');
-      // Arriving through a ripple from another page of the site (see the ripple script): cover the screen before the first
-      // paint, so the ripple can open from where it closed on the other page.
+      // Arriving through a dissolve from another page of the site (see the dissolve script): cover the screen before
+      // the first paint, so the tiles can come back from where they left the other page.
       try {
-        var rp = JSON.parse(sessionStorage.getItem('ripple-to') || 'null');
-        sessionStorage.removeItem('ripple-to');
-        if (rp && rp.url === location.href.split('#')[0] && Date.now() - rp.t < 5000 &&
+        var dn = JSON.parse(sessionStorage.getItem('dissolve-to') || 'null');
+        sessionStorage.removeItem('dissolve-to');
+        if (dn && dn.url === location.href.split('#')[0] && Date.now() - dn.t < 5000 &&
             !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          root.classList.add('ripple-in');
-          window.__rippleIn = rp;
+          document.documentElement.classList.add('dissolve-in');
+          window.__dissolveIn = dn;
         }
       } catch (e) {}
       // Hero intro: plays on every load, never with reduced motion.
@@ -690,7 +672,6 @@
   </script>
 </head>
 <body>
-  <div class="ripple-wrap" aria-hidden="true"><div class="ripple"></div></div>
 
   <!-- Fixed parallax backdrop: each layer scrolls at its own speed (data-speed) -->
   <div class="bg" aria-hidden="true">
@@ -817,7 +798,7 @@
               <li>Python</li><li>pandas</li><li>DuckDB</li><li>scikit-learn</li><li>time-series forecasting</li><li>Streamlit</li><li>Jupyter</li>
             </ul>
             <div class="links">
-              <a class="btn btn-primary" href="projects/taxi/" data-ripple>Try the interactive forecast <span class="arrow" aria-hidden="true">→</span></a>
+              <a class="btn btn-primary" href="projects/taxi/" data-dissolve>Try the interactive forecast <span class="arrow" aria-hidden="true">→</span></a>
               <a class="fill" href="https://github.com/CameronEggleston/Taxi_project#readme">Read the case study →</a>
               <a class="fill" href="https://github.com/CameronEggleston/Taxi_project">View the code →</a>
             </div>
@@ -1203,83 +1184,156 @@
     })();
   </script>
   <script>
-    // Ripple transitions. The top-left link: a ripple covers the screen, the page jumps to the top underneath it, and the
-    // ripple opens to reveal it. Links marked data-ripple go to another page of the site: the ripple covers the screen,
-    // the next page loads, and there the ripple opens from the same spot (that page's head script covers it before its
-    // first paint). With reduced motion links just go; Ctrl/Cmd/Shift-clicks keep the browser's own behaviour.
+    // Dissolve transitions: the page breaks up into a Penrose tiling and comes back together on the other side.
+    // Links marked data-dissolve go to another page of the site: the tiles appear around the click in a sweep of two
+    // opposite arms, growing, scattering a little and darkening until they meet in a cover in the background colour;
+    // the next page loads, and there (its head script covers it before its first paint) the same sweep, from the same
+    // spot, shrinks them away, revealing it. The top-left link does the same in place: covered, a jump to the top,
+    // revealed.
+    // About 0.9 s in all, so it reads as a cut, not a show. With reduced motion links just go; Ctrl/Cmd/Shift-
+    // clicks keep the browser's own behaviour.
     (function () {
-      var wrap = document.querySelector('.ripple-wrap');
-      if (!wrap) return;
-      var ripple = wrap.firstElementChild, busy = false, then = null;
-      function toTop() {   // instantly: an explicit 'instant' overrides the page's smooth scrolling
-        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      var root = document.documentElement, reduce = matchMedia('(prefers-reduced-motion: reduce)');
+      var OUT = 300, IN = 600;   // ms: breaking up, coming back together
+      var canvas = null, busy = false;
+      function colour(name) {   // a theme colour as [r, g, b]
+        var g = document.createElement('canvas').getContext('2d');
+        g.fillStyle = getComputedStyle(root).getPropertyValue(name).trim();
+        var c = g.fillStyle;
+        return c[0] === '#' ? [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16); }) : c.match(/[\d.]+/g).slice(0, 3).map(Number);
       }
-      function place(x, y) {   // --r: from the point to the farthest corner, so the ripple covers any screen
-        var r = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))) + 2;
-        wrap.style.setProperty('--x', x + 'px'); wrap.style.setProperty('--y', y + 'px'); wrap.style.setProperty('--r', r + 'px');
-        return r;
+      function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+      function rgb(c) { return 'rgb(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ')'; }
+      function clamp(t) { return t < 0 ? 0 : t > 1 ? 1 : t; }
+      function ease(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+
+      // A Penrose rhombus tiling centred on (x, y), by de Bruijn's pentagrid method: five families of evenly spaced
+      // parallel lines, at 72 degrees to each other and offset so the offsets add up to a whole number; each crossing
+      // of two lines becomes a rhombus, placed by counting which strip of every family the crossing lies in. Rhombi
+      // from families 72 degrees apart are thick, 144 apart thin. About 2000 tiles on the screen at any size; only those
+      // on it (or just off it) are kept, each as its centre and corners.
+      function penrose(x, y, W, H, far) {
+        var L = Math.max(22, Math.sqrt(W * H / 1900)), gam = [0.13, 0.31, 0.27, 0.11, 0.18], e = [], out = [];
+        for (var m = 0; m < 5; m++) e.push([Math.cos(2 * Math.PI * m / 5), Math.sin(2 * Math.PI * m / 5)]);
+        var KR = Math.ceil(2 * (far / L + 2) / 5 + 3);   // lines needed each way to reach the far corner
+        for (var i = 0; i < 5; i++) for (var j = i + 1; j < 5; j++) {
+          var det = e[i][0] * e[j][1] - e[i][1] * e[j][0];
+          var hx = e[i][0] * L / 2, hy = e[i][1] * L / 2, vx = e[j][0] * L / 2, vy = e[j][1] * L / 2;
+          var poly = [[-hx - vx, -hy - vy], [hx - vx, hy - vy], [hx + vx, hy + vy], [-hx + vx, -hy + vy]];
+          for (var ki = -KR; ki <= KR; ki++) for (var kj = -KR; kj <= KR; kj++) {
+            var ri = ki - gam[i], rj = kj - gam[j];
+            var p0 = (ri * e[j][1] - rj * e[i][1]) / det, p1 = (e[i][0] * rj - e[j][0] * ri) / det, cx = 0, cy = 0;
+            for (var n = 0; n < 5; n++) {
+              var k = n === i ? ki : n === j ? kj : Math.ceil(p0 * e[n][0] + p1 * e[n][1] + gam[n]);
+              cx += k * e[n][0]; cy += k * e[n][1];
+            }
+            var X = x + (cx + (e[i][0] + e[j][0]) / 2) * L, Y = y + (cy + (e[i][1] + e[j][1]) / 2) * L;
+            if (X > -2 * L && X < W + 2 * L && Y > -2 * L && Y < H + 2 * L) out.push({ x: X, y: Y, poly: poly, thin: j - i === 2 || j - i === 3 });
+          }
+        }
+        return out;
       }
-      function cover(e, link, after) {
-        busy = true; then = after;
-        var x = e.clientX, y = e.clientY;
-        if (!e.detail) { var b = link.getBoundingClientRect(); x = b.left + b.width / 2; y = b.top + b.height / 2; }   // keyboard: from the link
-        place(x, y);
-        wrap.className = 'ripple-wrap go covering';
-        return { x: x, y: y };
+
+      // cover: break the page up into a cover (then done); otherwise bring the tiles back together, revealing the page
+      function dissolve(x, y, cover, done) {
+        busy = true;
+        if (!canvas) {
+          canvas = document.createElement('canvas'); canvas.className = 'dissolve'; canvas.setAttribute('aria-hidden', 'true');
+          document.body.appendChild(canvas);
+        }
+        var c = canvas, W = root.clientWidth, H = innerHeight, dpr = Math.min(2, devicePixelRatio || 1);
+        c.width = Math.ceil(W * dpr); c.height = Math.ceil(H * dpr); c.style.width = W + 'px'; c.style.height = H + 'px';
+        var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        c.dataset.phase = cover ? 'covering' : 'opening'; c.dataset.x = x; c.dataset.y = y;
+        var SPREAD = 0.1, a = colour('--accent'), b = colour('--accent-2'), bg = colour('--bg-deep');
+        var far = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)), tiles = penrose(x, y, W, H, far);
+        // the sweep: two opposite arms turn around the click, together covering the screen in half a turn; tiles further
+        // out start a little later. Teal to indigo across the screen, the thin rhombi leaning indigo.
+        tiles.forEach(function (d) {
+          var turn = (Math.atan2(d.y - y, d.x - x) + Math.PI) / (2 * Math.PI) * 2;
+          d.at = (turn - Math.floor(turn)) * 0.36 + Math.min(1, Math.hypot(d.x - x, d.y - y) / far) * 0.1 + Math.random() * 0.03;
+          d.col = mix(a, b, clamp(d.x / W * 0.7 + (d.thin ? 0.3 : 0)));
+        });
+        function frame(p) {
+          g.clearRect(0, 0, W, H);
+          for (var k = 0; k < tiles.length; k++) {
+            var d = tiles[k], q = ease(clamp((p - d.at) / 0.5)), t = cover ? q : 1 - q;   // t: 0 nothing, 1 full size
+            if (t < 0.002) continue;
+            // as they grow they darken into the background and scatter a little away from the click (all together, and
+            // a hair oversize, so they still meet with no seams); on the way back they settle into place as they shrink
+            var s = 1 + SPREAD * t, z = t * s * 1.08, cx = x + (d.x - x) * s, cy = y + (d.y - y) * s, v = d.poly;
+            g.globalAlpha = clamp(t / 0.15);
+            g.fillStyle = rgb(mix(d.col, bg, clamp((t - 0.25) / 0.6)));
+            g.beginPath(); g.moveTo(cx + v[0][0] * z, cy + v[0][1] * z);
+            for (var n = 1; n < v.length; n++) g.lineTo(cx + v[n][0] * z, cy + v[n][1] * z);
+            g.closePath(); g.fill();
+          }
+          g.globalAlpha = 1;
+        }
+        var t0 = null, dur = cover ? OUT : IN;
+        frame(0);   // now, so nothing shows through before the first animation frame
+        requestAnimationFrame(function step(now) {
+          if (t0 === null) t0 = now;
+          var p = clamp((now - t0) / dur);
+          frame(p);
+          if (p < 1) { requestAnimationFrame(step); return; }
+          if (cover) { g.fillStyle = rgb(bg); g.fillRect(0, 0, W, H); c.dataset.phase = 'covered'; }
+          else { c.remove(); canvas = null; busy = false; }
+          if (done) done();
+        });
       }
-      function open() { busy = true; wrap.className = 'ripple-wrap go opening'; }
       function plainClick(e) { return e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey; }
-      var reduce = matchMedia('(prefers-reduced-motion: reduce)');
+      function from(e, link) {   // the click, or for the keyboard the middle of the link
+        if (e.detail) return [e.clientX, e.clientY];
+        var r = link.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2];
+      }
 
       var top = document.querySelector('.nav .brand');
       if (top) top.addEventListener('click', function (e) {
         if (plainClick(e)) return;
         e.preventDefault();
         if (location.hash !== '#top') history.pushState(null, '', '#top');
+        // instantly: an explicit 'instant' overrides the page's smooth scrolling
+        var toTop = function () { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); };
         if (reduce.matches) { toTop(); return; }
         if (busy) return;
-        cover(e, top, function () { toTop(); open(); });
+        var at = from(e, top);
+        dissolve(at[0], at[1], true, function () { toTop(); dissolve(at[0], at[1], false); });
       });
 
-      document.querySelectorAll('a[data-ripple]').forEach(function (link) {
+      document.querySelectorAll('a[data-dissolve]').forEach(function (link) {
         link.addEventListener('click', function (e) {
           if (plainClick(e) || reduce.matches || link.target) return;
           e.preventDefault();
           if (busy) return;
-          var url = link.href;
-          var pre = document.createElement('link'); pre.rel = 'prefetch'; pre.href = url; document.head.appendChild(pre);   // load it while the ripple covers
-          var at = cover(e, link, function () {
-            try { sessionStorage.setItem('ripple-to', JSON.stringify({ url: url.split('#')[0], x: at.x, y: at.y, t: Date.now() })); } catch (err) {}
+          var url = link.href, at = from(e, link);
+          var pre = document.createElement('link'); pre.rel = 'prefetch'; pre.href = url; document.head.appendChild(pre);   // start loading it now
+          dissolve(at[0], at[1], true, function () {
+            try { sessionStorage.setItem('dissolve-to', JSON.stringify({ url: url.split('#')[0], x: at[0], y: at[1], t: Date.now() })); } catch (err) {}
             location.href = url;
             // if the next page never loads (offline, say), don't leave this one covered
-            setTimeout(function () { if (/\bcovering\b/.test(wrap.className)) open(); }, 8000);
+            setTimeout(function () { if (canvas && canvas.dataset.phase === 'covered') dissolve(at[0], at[1], false); }, 8000);
           });
         });
       });
 
-      ripple.addEventListener('animationend', function (e) {
-        if (e.animationName === 'ripple-cover') { var f = then; then = null; if (f) f(); }
-        else { wrap.className = 'ripple-wrap'; busy = false; }
-      });
-
-      // arriving through a ripple: open it from where it closed on the other page, once this page has settled (loaded,
-      // and drawing frames smoothly: its own start-up work would otherwise stall the opening and make it jump), or after
-      // 2 s whatever happens
-      if (window.__rippleIn) {
-        place(window.__rippleIn.x, window.__rippleIn.y);
+      // arriving through a dissolve: the tiles come back from where they left the other page, once this page has settled
+      // (loaded, and drawing frames smoothly: its own start-up work would otherwise stall them and make them jump), or
+      // after 1.5 s whatever happens
+      if (window.__dissolveIn) {
         var since = performance.now(), last = 0, smooth = 0;
-        var settle = function (now) {
+        requestAnimationFrame(function settle(now) {
           smooth = last && now - last < 40 ? smooth + 1 : 0;
           last = now;
-          if ((document.readyState === 'complete' && smooth >= 2) || now - since > 2000) {
-            open(); document.documentElement.classList.remove('ripple-in');
+          if ((document.readyState === 'complete' && smooth >= 2) || now - since > 1500) {
+            dissolve(window.__dissolveIn.x, window.__dissolveIn.y, false);
+            root.classList.remove('dissolve-in');   // (the tiles' first frame is already drawn)
           } else requestAnimationFrame(settle);
-        };
-        requestAnimationFrame(settle);
+        });
       }
-      // back to this page from the browser's page cache, still covered from leaving: open the ripple again
+      // back to this page from the browser's page cache, still covered from leaving: bring the tiles back together
       window.addEventListener('pageshow', function (e) {
-        if (e.persisted && /\bcovering\b/.test(wrap.className)) open();
+        if (e.persisted && canvas && canvas.dataset.phase === 'covered') dissolve(+canvas.dataset.x, +canvas.dataset.y, false);
       });
     })();
   </script>
