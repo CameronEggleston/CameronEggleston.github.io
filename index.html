@@ -190,6 +190,8 @@
        the distance from the click to the farthest corner, so it covers any screen. The ring's inner hole is content-box.
        Based on a ripple page-transition snippet (border-width ripple, pause at full cover, then reveal). */
     .ripple-wrap { display: none; position: fixed; inset: 0; z-index: 1000; overflow: hidden; pointer-events: none; }
+    /* arriving from another page through a ripple: covered from the first paint until the ripple opens */
+    html.ripple-in::after { content: ""; position: fixed; inset: 0; z-index: 1001; background: var(--accent); }
     .ripple-wrap.go { display: block; }   /* (phase classes: covering, opening; not "reveal", the page's scroll-in class) */
     .ripple {
       position: absolute; left: var(--x); top: var(--y); box-sizing: content-box; width: 0; height: 0;
@@ -445,7 +447,7 @@
       font-family: var(--mono); font-size: 12.5px; color: var(--text);
       padding: 4px 10px; border-radius: 6px; border: 1px solid var(--card-border); background: color-mix(in srgb, var(--bg-2) 80%, transparent);
     }
-    .links { display: flex; flex-wrap: wrap; gap: 20px; font-weight: 600; font-size: 15px; }
+    .links { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; font-weight: 600; font-size: 15px; }
     .project-media { margin: 0; }
     .project-video {   /* framed like the stat tiles; the fill behind it while it loads is the video's own background */
       display: block; width: 100%; height: auto; aspect-ratio: 16 / 9;
@@ -627,6 +629,17 @@
     (function () {
       var root = document.documentElement;
       root.classList.add('js');
+      // Arriving through a ripple from another page of the site (see the ripple script): cover the screen before the first
+      // paint, so the ripple can open from where it closed on the other page.
+      try {
+        var rp = JSON.parse(sessionStorage.getItem('ripple-to') || 'null');
+        sessionStorage.removeItem('ripple-to');
+        if (rp && rp.url === location.href.split('#')[0] && Date.now() - rp.t < 5000 &&
+            !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          root.classList.add('ripple-in');
+          window.__rippleIn = rp;
+        }
+      } catch (e) {}
       // Hero intro: plays on every load, never with reduced motion.
       try {
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -804,7 +817,7 @@
               <li>Python</li><li>pandas</li><li>DuckDB</li><li>scikit-learn</li><li>time-series forecasting</li><li>Streamlit</li><li>Jupyter</li>
             </ul>
             <div class="links">
-              <a class="fill" href="projects/taxi/">Try the interactive forecast →</a>
+              <a class="btn btn-primary" href="projects/taxi/" data-ripple>Try the interactive forecast <span class="arrow" aria-hidden="true">→</span></a>
               <a class="fill" href="https://github.com/CameronEggleston/Taxi_project#readme">Read the case study →</a>
               <a class="fill" href="https://github.com/CameronEggleston/Taxi_project">View the code →</a>
             </div>
@@ -1190,31 +1203,83 @@
     })();
   </script>
   <script>
-    // The top-left link: a ripple covers the screen, the page jumps to the top underneath it, and the ripple opens to reveal
-    // it. With reduced motion it just goes to the top. Ctrl/Cmd/Shift-clicks keep the browser's own behaviour.
+    // Ripple transitions. The top-left link: a ripple covers the screen, the page jumps to the top underneath it, and the
+    // ripple opens to reveal it. Links marked data-ripple go to another page of the site: the ripple covers the screen,
+    // the next page loads, and there the ripple opens from the same spot (that page's head script covers it before its
+    // first paint). With reduced motion links just go; Ctrl/Cmd/Shift-clicks keep the browser's own behaviour.
     (function () {
-      var link = document.querySelector('.nav .brand'), wrap = document.querySelector('.ripple-wrap');
-      if (!link || !wrap) return;
-      var ripple = wrap.firstElementChild, busy = false;
+      var wrap = document.querySelector('.ripple-wrap');
+      if (!wrap) return;
+      var ripple = wrap.firstElementChild, busy = false, then = null;
       function toTop() {   // instantly: an explicit 'instant' overrides the page's smooth scrolling
         window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       }
-      link.addEventListener('click', function (e) {
-        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-        e.preventDefault();
-        if (location.hash !== '#top') history.pushState(null, '', '#top');
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches) { toTop(); return; }
-        if (busy) return;
-        busy = true;
-        var x = e.clientX, y = e.clientY;
-        if (!e.detail) { var b = link.getBoundingClientRect(); x = b.left + b.width / 2; y = b.top + b.height / 2; }   // keyboard: from the link
+      function place(x, y) {   // --r: from the point to the farthest corner, so the ripple covers any screen
         var r = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))) + 2;
         wrap.style.setProperty('--x', x + 'px'); wrap.style.setProperty('--y', y + 'px'); wrap.style.setProperty('--r', r + 'px');
+        return r;
+      }
+      function cover(e, link, after) {
+        busy = true; then = after;
+        var x = e.clientX, y = e.clientY;
+        if (!e.detail) { var b = link.getBoundingClientRect(); x = b.left + b.width / 2; y = b.top + b.height / 2; }   // keyboard: from the link
+        place(x, y);
         wrap.className = 'ripple-wrap go covering';
+        return { x: x, y: y };
+      }
+      function open() { busy = true; wrap.className = 'ripple-wrap go opening'; }
+      function plainClick(e) { return e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey; }
+      var reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+      var top = document.querySelector('.nav .brand');
+      if (top) top.addEventListener('click', function (e) {
+        if (plainClick(e)) return;
+        e.preventDefault();
+        if (location.hash !== '#top') history.pushState(null, '', '#top');
+        if (reduce.matches) { toTop(); return; }
+        if (busy) return;
+        cover(e, top, function () { toTop(); open(); });
       });
+
+      document.querySelectorAll('a[data-ripple]').forEach(function (link) {
+        link.addEventListener('click', function (e) {
+          if (plainClick(e) || reduce.matches || link.target) return;
+          e.preventDefault();
+          if (busy) return;
+          var url = link.href;
+          var pre = document.createElement('link'); pre.rel = 'prefetch'; pre.href = url; document.head.appendChild(pre);   // load it while the ripple covers
+          var at = cover(e, link, function () {
+            try { sessionStorage.setItem('ripple-to', JSON.stringify({ url: url.split('#')[0], x: at.x, y: at.y, t: Date.now() })); } catch (err) {}
+            location.href = url;
+            // if the next page never loads (offline, say), don't leave this one covered
+            setTimeout(function () { if (/\bcovering\b/.test(wrap.className)) open(); }, 8000);
+          });
+        });
+      });
+
       ripple.addEventListener('animationend', function (e) {
-        if (e.animationName === 'ripple-cover') { toTop(); wrap.className = 'ripple-wrap go opening'; }
+        if (e.animationName === 'ripple-cover') { var f = then; then = null; if (f) f(); }
         else { wrap.className = 'ripple-wrap'; busy = false; }
+      });
+
+      // arriving through a ripple: open it from where it closed on the other page, once this page has settled (loaded,
+      // and drawing frames smoothly: its own start-up work would otherwise stall the opening and make it jump), or after
+      // 2 s whatever happens
+      if (window.__rippleIn) {
+        place(window.__rippleIn.x, window.__rippleIn.y);
+        var since = performance.now(), last = 0, smooth = 0;
+        var settle = function (now) {
+          smooth = last && now - last < 40 ? smooth + 1 : 0;
+          last = now;
+          if ((document.readyState === 'complete' && smooth >= 2) || now - since > 2000) {
+            open(); document.documentElement.classList.remove('ripple-in');
+          } else requestAnimationFrame(settle);
+        };
+        requestAnimationFrame(settle);
+      }
+      // back to this page from the browser's page cache, still covered from leaving: open the ripple again
+      window.addEventListener('pageshow', function (e) {
+        if (e.persisted && /\bcovering\b/.test(wrap.className)) open();
       });
     })();
   </script>
