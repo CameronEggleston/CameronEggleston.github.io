@@ -95,6 +95,30 @@
     }
     .back { font-size: 14px; font-weight: 600; color: var(--text); }
 
+    /* ---------- Ripple transition (the portfolio's) ----------
+       Between this page and the portfolio: a circle grows from the click until it covers the screen, the next page
+       loads underneath it, then the circle opens from its middle to reveal it. --r (set by the script) is
+       the distance from the click to the farthest corner, so it covers any screen. The ring's inner hole is content-box.
+       Based on a ripple page-transition snippet (border-width ripple, pause at full cover, then reveal). */
+    .ripple-wrap { display: none; position: fixed; inset: 0; z-index: 1000; overflow: hidden; pointer-events: none; }
+    /* arriving from another page through a ripple: covered from the first paint until the ripple opens */
+    html.ripple-in::after { content: ""; position: fixed; inset: 0; z-index: 1001; background: var(--accent); }
+    .ripple-wrap.go { display: block; }   /* (phase classes: covering, then opening) */
+    .ripple {
+      position: absolute; left: var(--x); top: var(--y); box-sizing: content-box; width: 0; height: 0;
+      border: 0 solid var(--accent-2); border-radius: 50%;
+    }
+    .ripple-wrap.covering .ripple { animation: ripple-cover .6s ease-in forwards; }
+    .ripple-wrap.opening .ripple { animation: ripple-reveal .9s ease-out forwards; }
+    @keyframes ripple-cover {
+      from { border-width: 0; margin: 0; border-color: var(--accent-2); }
+      to { border-width: var(--r); margin: calc(-1 * var(--r)) 0 0 calc(-1 * var(--r)); border-color: var(--accent); }
+    }
+    @keyframes ripple-reveal {
+      from { width: 0; height: 0; border-width: var(--r); margin: calc(-1 * var(--r)) 0 0 calc(-1 * var(--r)); border-color: var(--accent); }
+      to { width: calc(2 * var(--r)); height: calc(2 * var(--r)); border-width: var(--r); margin: calc(-2 * var(--r)) 0 0 calc(-2 * var(--r)); border-color: var(--accent); }
+    }
+
     /* ---------- Intro ---------- */
     .intro { padding: 40px 0 8px; }
     .kicker { font-family: var(--mono); font-size: 13px; color: var(--accent); letter-spacing: .06em; text-transform: uppercase; margin: 0 0 8px; }
@@ -225,11 +249,25 @@
     }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .brand-text { animation: none !important; } }
   </style>
+  <script>
+    // Arriving through a ripple from the portfolio (see the ripple script at the end): cover the screen before the first
+    // paint, so the ripple can open from where it closed on the other page.
+    try {
+      var rp = JSON.parse(sessionStorage.getItem('ripple-to') || 'null');
+      sessionStorage.removeItem('ripple-to');
+      if (rp && rp.url === location.href.split('#')[0] && Date.now() - rp.t < 5000 &&
+          !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.classList.add('ripple-in');
+        window.__rippleIn = rp;
+      }
+    } catch (e) {}
+  </script>
 </head>
 <body>
+  <div class="ripple-wrap" aria-hidden="true"><div class="ripple"></div></div>
   <header class="top">
     <div class="wrap">
-      <a class="brand" href="../../"><span class="brand-mark" aria-hidden="true"><span class="brand-flip"><span class="brand-face">CE</span><span class="brand-face brand-back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg></span></span></span><span class="sr-only">Cameron Eggleston,</span><span class="brand-text">Physics × Data × ML</span></a>
+      <a class="brand" href="../../" data-ripple><span class="brand-mark" aria-hidden="true"><span class="brand-flip"><span class="brand-face">CE</span><span class="brand-face brand-back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg></span></span></span><span class="sr-only">Cameron Eggleston,</span><span class="brand-text">Physics × Data × ML</span></a>
       <a class="back" href="../../#taxi">← <span class="long">Back to the </span>portfolio</a>
     </div>
   </header>
@@ -841,6 +879,74 @@
       window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', function () { setScales(); render(); });
     }).catch(fail);
   })();
+  </script>
+  <script>
+    // Ripple transition, as on the portfolio. Links marked data-ripple (the logo) go to another page of the site: the ripple
+    // covers the screen, the next page loads, and there the ripple opens from the same spot (that page's head script
+    // covers it before its first paint). Arriving here the same way, it opens on this page. With reduced motion links
+    // just go; Ctrl/Cmd/Shift-clicks keep the browser's own behaviour.
+    (function () {
+      var wrap = document.querySelector('.ripple-wrap');
+      if (!wrap) return;
+      var ripple = wrap.firstElementChild, busy = false, then = null;
+      function place(x, y) {   // --r: from the point to the farthest corner, so the ripple covers any screen
+        var r = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))) + 2;
+        wrap.style.setProperty('--x', x + 'px'); wrap.style.setProperty('--y', y + 'px'); wrap.style.setProperty('--r', r + 'px');
+        return r;
+      }
+      function cover(e, link, after) {
+        busy = true; then = after;
+        var x = e.clientX, y = e.clientY;
+        if (!e.detail) { var b = link.getBoundingClientRect(); x = b.left + b.width / 2; y = b.top + b.height / 2; }   // keyboard: from the link
+        place(x, y);
+        wrap.className = 'ripple-wrap go covering';
+        return { x: x, y: y };
+      }
+      function open() { busy = true; wrap.className = 'ripple-wrap go opening'; }
+      function plainClick(e) { return e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey; }
+      var reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+      document.querySelectorAll('a[data-ripple]').forEach(function (link) {
+        link.addEventListener('click', function (e) {
+          if (plainClick(e) || reduce.matches || link.target) return;
+          e.preventDefault();
+          if (busy) return;
+          var url = link.href;
+          var pre = document.createElement('link'); pre.rel = 'prefetch'; pre.href = url; document.head.appendChild(pre);   // load it while the ripple covers
+          var at = cover(e, link, function () {
+            try { sessionStorage.setItem('ripple-to', JSON.stringify({ url: url.split('#')[0], x: at.x, y: at.y, t: Date.now() })); } catch (err) {}
+            location.href = url;
+            // if the next page never loads (offline, say), don't leave this one covered
+            setTimeout(function () { if (/\bcovering\b/.test(wrap.className)) open(); }, 8000);
+          });
+        });
+      });
+
+      ripple.addEventListener('animationend', function (e) {
+        if (e.animationName === 'ripple-cover') { var f = then; then = null; if (f) f(); }
+        else { wrap.className = 'ripple-wrap'; busy = false; }
+      });
+
+      // arriving through a ripple: open it from where it closed on the other page, once this page has settled (loaded,
+      // and drawing frames smoothly: its own start-up work would otherwise stall the opening and make it jump), or after
+      // 2 s whatever happens
+      if (window.__rippleIn) {
+        place(window.__rippleIn.x, window.__rippleIn.y);
+        var since = performance.now(), last = 0, smooth = 0;
+        var settle = function (now) {
+          smooth = last && now - last < 40 ? smooth + 1 : 0;
+          last = now;
+          if ((document.readyState === 'complete' && smooth >= 2) || now - since > 2000) {
+            open(); document.documentElement.classList.remove('ripple-in');
+          } else requestAnimationFrame(settle);
+        };
+        requestAnimationFrame(settle);
+      }
+      // back to this page from the browser's page cache, still covered from leaving: open the ripple again
+      window.addEventListener('pageshow', function (e) {
+        if (e.persisted && /\bcovering\b/.test(wrap.className)) open();
+      });
+    })();
   </script>
 </body>
 </html>
