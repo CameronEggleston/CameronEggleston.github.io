@@ -473,6 +473,7 @@
     a.fill:hover::before, a.fill:focus-visible::before { transform: translateY(0); }
 
     /* ---------- Featured publication ---------- */
+    .next-project { margin-top: 96px; scroll-margin-top: 88px; }   /* a second project, spaced like the publication */
     .publication { margin-top: 96px; scroll-margin-top: 88px; }   /* lands just below the sticky nav */
     .pub-cards { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 404px); gap: 24px; align-items: stretch; }
     .publication .project { display: flex; flex-direction: column; justify-content: center; }   /* text card, beside the chart card */
@@ -595,6 +596,7 @@
       .skills { grid-template-columns: 1fr; }
       .nav ul li.hide-sm { display: none; }
       .hero { padding: 88px 0 72px; min-height: 0; }
+      .next-project { margin-top: 72px; }
       .publication { margin-top: 72px; }
       .pub-cards { grid-template-columns: 1fr; gap: 16px; }
       .pub-chart-card { order: -1; }   /* chart first on narrow screens, as before */
@@ -736,6 +738,28 @@
               <!-- EDIT: point these at your project page and code repository -->
               <a class="fill" href="https://github.com/CameronEggleston/lol-churn-prediction#readme">Read the case study →</a>
               <a class="fill" href="https://github.com/CameronEggleston/lol-churn-prediction/blob/main/LOL_Churn_Project.ipynb">View the code →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="wrap next-project" id="taxi">
+        <p class="kicker">Project · 2026</p>
+        <h2>Forecasting NYC taxi demand, one day ahead</h2>
+        <div class="card project reveal">
+          <div class="stats" role="list" aria-label="Project results">
+            <div class="stat" role="listitem"><span class="num">46.9M</span><span class="lbl">yellow and green taxi trips across 260 NYC zones</span></div>
+            <div class="stat" role="listitem"><span class="num">16%</span><span class="lbl">less error than the best simple baseline, 4-month backtest</span></div>
+            <div class="stat" role="listitem"><span class="num">82%</span><span class="lbl">of actual hourly counts inside the 80% forecast range</span></div>
+          </div>
+          <div class="project-body">
+            <p>From 15 months of public trip records, weather forecasts and event data, I forecast <strong>taxi pickups for every NYC zone and every hour of the next day</strong>, with a range rather than a single number. Every feature is something a dispatcher would know the evening before, so the test scores aren't inflated by information the model wouldn't have had.</p>
+            <p class="finding"><strong>Key finding:</strong> the model earns its keep on disrupted days. In calm weeks, "average of the last four weeks" is hard to beat (final test error <strong>18.0%</strong> vs <strong>18.4%</strong>), but over December's holidays it cut error by a quarter (<strong>21.8%</strong> vs <strong>28.9%</strong>) and kept each month's citywide total within 3%.</p>
+            <ul class="tags" aria-label="Tools used">
+              <li>Python</li><li>pandas</li><li>DuckDB</li><li>scikit-learn</li><li>time-series forecasting</li><li>Streamlit</li><li>Jupyter</li>
+            </ul>
+            <div class="links">
+              <a class="fill" href="https://github.com/CameronEggleston/Taxi_project#readme">Read the case study →</a>
+              <a class="fill" href="https://github.com/CameronEggleston/Taxi_project">View the code →</a>
             </div>
           </div>
         </div>
