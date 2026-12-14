@@ -760,6 +760,12 @@
             <div class="stat" role="listitem"><span class="num">16%</span><span class="lbl">less error than the best simple baseline, 4-month backtest</span></div>
             <div class="stat" role="listitem"><span class="num">82%</span><span class="lbl">of actual hourly counts inside the 80% forecast range</span></div>
           </div>
+          <figure class="project-media">
+            <video class="project-video" src="projects/taxi-story.mp4" poster="projects/taxi-story-poster.jpg"
+                   muted loop playsinline controls preload="metadata"
+                   aria-label="Two maps of NYC's 260 taxi zones animated hour by hour, the forecast made the evening before beside what actually happened, first for a typical weekday, where they match closely, then for the February 13, 2024 snowstorm, where the forecast expected 49% more trips than came"></video>
+            <figcaption>The forecast beside what actually happened, hour by hour, on a typical weekday and on the day of a snowstorm.</figcaption>
+          </figure>
           <div class="project-body">
             <p>From 15 months of public trip records, weather forecasts and event data, I forecast <strong>taxi pickups for every NYC zone and every hour of the next day</strong>, with a range rather than a single number. Every feature is something a dispatcher would know the evening before, so the test scores aren't inflated by information the model wouldn't have had.</p>
             <p class="finding"><strong>Key finding:</strong> the model earns its keep on disrupted days. In calm weeks, "average of the last four weeks" is hard to beat (final test error <strong>18.0%</strong> vs <strong>18.4%</strong>), but over December's holidays it cut error by a quarter (<strong>21.8%</strong> vs <strong>28.9%</strong>) and kept each month's citywide total within 3%.</p>
@@ -1105,26 +1111,29 @@
     })();
   </script>
   <script>
-    // Project animation: plays (muted) while at least 40% of it is on screen and pauses when it scrolls away, so it doesn't
-    // download or run in the background. With reduced motion it never starts by itself: the poster and the controls stay.
-    // If the visitor pauses it, scrolling doesn't restart it.
+    // Project animations: each plays (muted) while at least 40% of it is on screen and pauses when it scrolls away, so it
+    // doesn't download or run in the background. With reduced motion none starts by itself: the poster and the controls stay.
+    // If the visitor pauses one, scrolling doesn't restart it.
     (function () {
-      var video = document.querySelector('.project-video');
-      if (!video || !('IntersectionObserver' in window)) return;
+      var videos = document.querySelectorAll('.project-video');
+      if (!videos.length || !('IntersectionObserver' in window)) return;
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      var userPaused = false, ours = false;
-      video.addEventListener('pause', function () { if (!ours) userPaused = true; ours = false; });
-      video.addEventListener('play', function () { userPaused = false; });
-      new IntersectionObserver(function (entries) {
+      var observer = new IntersectionObserver(function (entries) {
         entries.forEach(function (entry) {
-          if (entry.isIntersecting && video.paused && !userPaused) {
+          var video = entry.target;
+          if (entry.isIntersecting && video.paused && !video._userPaused) {
             var p = video.play();
             if (p && p.catch) p.catch(function () {});   // autoplay refused (e.g. data saver): the controls are still there
           } else if (!entry.isIntersecting && !video.paused) {
-            ours = true; video.pause();
+            video._ours = true; video.pause();
           }
         });
-      }, { threshold: 0.4 }).observe(video);
+      }, { threshold: 0.4 });
+      Array.prototype.forEach.call(videos, function (video) {
+        video.addEventListener('pause', function () { if (!video._ours) video._userPaused = true; video._ours = false; });
+        video.addEventListener('play', function () { video._userPaused = false; });
+        observer.observe(video);
+      });
     })();
   </script>
   <script>
