@@ -447,10 +447,11 @@
     }
     .links { display: flex; flex-wrap: wrap; gap: 20px; font-weight: 600; font-size: 15px; }
     .project-media { margin: 0; }
-    .project-video {   /* the animation keeps its own dark background (the dark theme's navy) in both themes, framed like the stat tiles */
+    .project-video {   /* framed like the stat tiles; the fill behind it while it loads is the video's own background */
       display: block; width: 100%; height: auto; aspect-ratio: 16 / 9;
       border-radius: 12px; border: 1px solid var(--card-border); background: #0d1426;
     }
+    @media (prefers-color-scheme: light) { .project-video { background: #ffffff; } }   /* the light-theme videos are on white */
     .project-media figcaption { margin-top: 10px; font-size: 13.5px; color: var(--muted); }
 
     /* ---------- Text links: gradient fill ----------
@@ -647,6 +648,32 @@
         }
       } catch (e) {}
     })();
+    // Project videos come in the site's two themes. Each <video> has its dark file in src (also the no-JS fallback)
+    // and the rest in data-light-src, data-dark-poster and data-light-poster; it calls this from an inline script right
+    // after itself, so only the current theme's files are fetched (the browser defers loading src for a moment, but
+    // fetches a poster attribute straight away, so the posters are set only here). If the theme changes while the page
+    // is open, the video switches files and carries on from the same moment.
+    window.themeVideo = function (v) {
+      var mq = matchMedia('(prefers-color-scheme: light)');
+      var files = { dark: [v.getAttribute('src'), v.getAttribute('data-dark-poster')],
+                    light: [v.getAttribute('data-light-src'), v.getAttribute('data-light-poster')] };
+      function apply(light, keepPlace) {
+        var f = files[light ? 'light' : 'dark'];
+        if (f[1] && v.getAttribute('poster') !== f[1]) v.setAttribute('poster', f[1]);
+        if (!f[0] || v.getAttribute('src') === f[0]) return;
+        var at = v.currentTime, playing = !v.paused;
+        v.setAttribute('src', f[0]);
+        if (!keepPlace || !(at || playing)) return;
+        v.addEventListener('loadedmetadata', function once() {   // setting src reloads the video; then resume
+          v.removeEventListener('loadedmetadata', once);
+          try { v.currentTime = at; } catch (e) {}
+          if (playing) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+        });
+      }
+      apply(mq.matches, false);
+      var onChange = function (e) { apply(e.matches, true); };
+      if (mq.addEventListener) mq.addEventListener('change', onChange); else if (mq.addListener) mq.addListener(onChange);
+    };
   </script>
 </head>
 <body>
@@ -732,9 +759,11 @@
             <div class="stat" role="listitem"><span class="num">4.0×</span><span class="lbl">churn rate in the model's riskiest 10%</span></div>
           </div>
           <figure class="project-media">
-            <video class="project-video" src="projects/churn-story.mp4" poster="projects/churn-story-poster.jpg"
+            <video class="project-video" src="projects/churn-story.mp4" data-light-src="projects/churn-story-light.mp4"
+                   data-dark-poster="projects/churn-story-poster.jpg" data-light-poster="projects/churn-story-light-poster.jpg"
                    muted loop playsinline controls preload="metadata"
                    aria-label="Animated summary of the churn project: study design, who churns, churn by region, what predicts churn, model comparison and churn by predicted-risk decile"></video>
+            <script>themeVideo(document.currentScript.previousElementSibling);</script>
             <figcaption>The project in under a minute, animated with Manim.</figcaption>
           </figure>
           <div class="project-body">
@@ -761,9 +790,11 @@
             <div class="stat" role="listitem"><span class="num">82%</span><span class="lbl">of actual hourly counts inside the 80% forecast range</span></div>
           </div>
           <figure class="project-media">
-            <video class="project-video" src="projects/taxi-story.mp4" poster="projects/taxi-story-poster.jpg"
+            <video class="project-video" src="projects/taxi-story.mp4" data-light-src="projects/taxi-story-light.mp4"
+                   data-dark-poster="projects/taxi-story-poster.jpg" data-light-poster="projects/taxi-story-light-poster.jpg"
                    muted loop playsinline controls preload="metadata"
                    aria-label="Two maps of NYC's 260 taxi zones animated hour by hour, the forecast made the evening before beside what actually happened, first for a typical weekday, where they match closely, then for the February 13, 2024 snowstorm, where the forecast expected 49% more trips than came"></video>
+            <script>themeVideo(document.currentScript.previousElementSibling);</script>
             <figcaption>The forecast beside what actually happened, hour by hour, on a typical weekday and on the day of a snowstorm.</figcaption>
           </figure>
           <div class="project-body">
