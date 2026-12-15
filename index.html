@@ -761,7 +761,7 @@
           </figure>
           <div class="project-body">
             <p>Using a dataset constructed from Riot Games' public API, I followed <strong>75,000 ranked players across 4 regions</strong> (15 servers total) for 60 days (74,174 after cleaning), then trained models to predict who would stop playing.</p>
-            <p class="finding"><strong>Key finding:</strong> churn is about activity, not skill. On its own, the number of days since a player's last game predicts churn almost as well as the full model (ROC AUC <strong>0.793</strong> vs <strong>0.820</strong>), while win rate, KDA and losing streaks barely relate to churn at all.</p>
+            <p class="finding"><strong>Key finding:</strong> activity predicts churn and recent performance doesn't. On its own, the number of days since a player's last game predicts churn almost as well as the full model (ROC AUC <strong>0.793</strong> vs <strong>0.820</strong>), while win rate, KDA and losing streaks, each measured from a player's five most recent games, barely relate to churn.</p>
             <ul class="tags" aria-label="Tools used">
               <li>Python</li><li>pandas</li><li>scikit-learn</li><li>LightGBM</li><li>SQLite</li><li>REST APIs</li><li>Jupyter</li>
             </ul>
@@ -779,19 +779,19 @@
           <div class="stats" role="list" aria-label="Project results">
             <div class="stat" role="listitem"><span class="num">46.9M</span><span class="lbl">yellow and green taxi trips across 260 NYC zones</span></div>
             <div class="stat" role="listitem"><span class="num">16%</span><span class="lbl">less error than the best simple baseline in a 4-month backtest (2% in the calm final test)</span></div>
-            <div class="stat" role="listitem"><span class="num">82%</span><span class="lbl">of actual hourly counts inside the 80% forecast range</span></div>
+            <div class="stat" role="listitem"><span class="num">82%</span><span class="lbl">of actual hourly counts inside the 80% forecast range (66% where there were pickups)</span></div>
           </div>
           <figure class="project-media">
             <video class="project-video" src="projects/taxi-story.mp4" data-light-src="projects/taxi-story-light.mp4"
                    data-dark-poster="projects/taxi-story-poster.jpg" data-light-poster="projects/taxi-story-light-poster.jpg"
                    muted loop playsinline controls preload="metadata"
-                   aria-label="Two maps of NYC's 260 taxi zones animated hour by hour, the forecast made the evening before beside what actually happened, first for a typical weekday, where they match closely, then for the February 13, 2024 snowstorm, where the forecast expected 49% more trips than came"></video>
+                   aria-label="Two maps of NYC's 260 taxi zones animated hour by hour, the forecast made the night before beside what actually happened, first for a typical weekday, where they match closely, then for the February 13, 2024 snowstorm, where the forecast expected 49% more trips than came"></video>
             <script>themeVideo(document.currentScript.previousElementSibling);</script>
             <figcaption>The forecast beside what actually happened, hour by hour, on a typical weekday and on the day of a snowstorm.</figcaption>
           </figure>
           <div class="project-body">
-            <p>How many taxi pickups will each NYC zone have in each hour of tomorrow? I forecast <strong>every zone and every hour of the next day</strong> from 15 months of public trip records (46.9 million trips), with a range rather than a single number. Every feature is something a dispatcher would know the evening before, so the test scores aren't inflated by information the model wouldn't have had. I also tested weather forecasts and event data, and neither improved accuracy in the test period. I built it in a <strong>single day</strong>, working with Claude as my AI coding partner.</p>
-            <p class="finding"><strong>Key finding:</strong> the model earns its keep on disrupted days. In calm weeks, "average of the last four weeks" is hard to beat (final test error <strong>18.0%</strong> vs <strong>18.4%</strong>), but over December's holidays it cut error by a quarter (<strong>21.8%</strong> vs <strong>28.9%</strong>) and kept each month's citywide total within 3%.</p>
+            <p>How many taxi pickups will each NYC zone have in each hour of tomorrow? I forecast <strong>every zone and every hour of the next day</strong> from 15 months of public trip records (46.9 million trips), with a range rather than a single number. Every feature is something a dispatcher would know by midnight before the day being forecast, so the test scores aren't inflated by information the model wouldn't have had. It beats the simple baseline in Manhattan and Queens, which carry 98.5% of pickups, and not in the quiet outer boroughs. I also tested weather forecasts and event data, and neither improved accuracy in the test period. I built it in a <strong>single day</strong>, working with Claude as my AI coding partner.</p>
+            <p class="finding"><strong>Key finding:</strong> the model earns its keep on disrupted days. In calm weeks, "average of the last four weeks" is hard to beat (final test error <strong>18.0%</strong> vs <strong>18.4%</strong>, a gap within day-to-day noise), but over December's holidays it cut error by a quarter (<strong>21.7%</strong> vs <strong>28.9%</strong>) and kept each month's citywide total within 3%.</p>
             <ul class="tags" aria-label="Tools used">
               <li>Python</li><li>pandas</li><li>DuckDB</li><li>scikit-learn</li><li>time-series forecasting</li><li>Streamlit</li><li>Jupyter</li><li>Claude</li>
             </ul>
@@ -980,7 +980,7 @@
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8 7.5l3 8M16 7.5l-3 8M8.5 6h7"/></svg>
             </div>
             <h3>Machine learning</h3>
-            <p>Building models and evaluating them honestly, with no leakage and calibrated scores.</p>
+            <p>Building models and evaluating them honestly: time-based splits, simple baselines to beat, and the limits written down.</p>
             <ul class="tags"><li>scikit-learn</li><li>gradient boosting</li><li>cross-validation</li><li>model evaluation</li></ul>
           </div>
           <div class="card reveal">
